@@ -1,28 +1,35 @@
-structure FinGroup (n: Nat) where
-    set : Fin n
-    mul : Fin n → Fin n → Fin n
-    one : Fin n
-    inv : Fin n → Fin n
-    mul_assoc : ∀ (a b c : Fin n), mul (mul a b) c = mul a (mul b c)
-    mul_one : ∀ (a : Fin n), mul a one = a
-    one_mul : ∀ (a : Fin n), mul one a = a
-    mul_inv : ∀ (a : Fin n), mul a (inv a) = one
-    inv_mul : ∀ (a : Fin n), mul (inv a) a = one
+import Mathlib.Data.Fintype.Basic
 
-structure FinGroupHom (G : FinGroup n)(H : FinGroup m) where
-    map : Fin n → Fin m
-    is_hom : ∀ (a b : Fin n), map (G.mul a b) = H.mul (map a) (map b)
+def Injective {α β : Type*} (f : α → β) : Prop :=
+∀ (a b : α), (f a) = (f b) → a = b
 
-structure FinGroupAction (G: FinGroup n)(m : Nat) where
-    map : Fin n → Fin m → Fin m
-    one_act : ∀ (x : Fin m), map G.one x = x
-    is_assoc : ∀ (a b : Fin n), ∀ (x : Fin m),
+structure FinGroup (α : Type*) where
+    finite : Fintype α
+    mul : α → α → α  
+    one : α
+    inv : α → α
+    mul_assoc : ∀ (a b c : α), mul (mul a b) c = mul a (mul b c)
+    mul_one : ∀ (a : α), mul a one = a
+    one_mul : ∀ (a : α), mul one a = a
+    mul_inv : ∀ (a : α), mul a (inv a) = one
+    inv_mul : ∀ (a : α), mul (inv a) a = one
+
+structure FinGroupHom (G : FinGroup α)(H : FinGroup β) where
+    map : α → β 
+    is_hom : ∀ (a : α) (b : α), map (G.mul a b) = H.mul (map a) (map b)
+
+structure FinGroupAction (G: FinGroup α) (β : Type*) [Fintype β] where
+    map : α → β → β 
+    one_act : ∀ (x : β), map G.one x = x
+    is_assoc : ∀ (a b : α), ∀ (x : β),
                          map (G.mul a b) x = map b (map a x)
 
-structure SubGroup where
-    G : FinGroup n
-    H : FinGroup m
-
+structure SubGroup (α β : Type*) where
+    G : FinGroup α
+    H : FinGroup β
+    rel : FinGroupHom G H
+    injective : Injective rel.map
+    
 
 
 def Divides (a b : Nat) : Prop := ∃ (k : Nat), b = k * a
@@ -32,7 +39,7 @@ def Prime (p : Nat) : Prop := ∀ (a : Nat), Divides a p → (a = 1) ∨ (a = p)
 def Coprime (a b : Nat) : Prop :=
 ¬ ∃ (c : Nat), (c ≠ 1) ∧ (Divides c a) ∧ (Divides c b)
 
-def conj (G: FinGroup n): FinGroupAction G n :=
+def conj (G: FinGroup α): FinGroupAction G n :=
     {
         map := fun g x => G.mul (G.mul (G.inv g) x) g
         one_act := by
