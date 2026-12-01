@@ -8,3 +8,7 @@ name = "Sylow"
 [[lean_exe]]
 name = "sylow"
 root = "Main"
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
