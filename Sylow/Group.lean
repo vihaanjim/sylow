@@ -24,12 +24,12 @@ structure FinGroupAction (G: FinGroup α) (β : Type*) [Fintype β] where
     is_assoc : ∀ (a b : α), ∀ (x : β),
                          map (G.mul a b) x = map b (map a x)
 
-structure SubGroup (α β : Type*) where
-    G : FinGroup α
-    H : FinGroup β
-    rel : FinGroupHom G H
-    injective : Injective rel.map
-    
+structure SubGroup {α : Type*} (G : FinGroup α) where
+    S : Finset α
+    subset : S ⊆ G.finite.elems
+    one_member : G.one ∈ S
+    mul_closed : ∀ (x y : α), x ∈ S → y ∈ S → G.mul x y ∈ S
+    inv_closed : ∀ (x : α), x ∈ S → G.inv x ∈ S
 
 
 def Divides (a b : Nat) : Prop := ∃ (k : Nat), b = k * a
