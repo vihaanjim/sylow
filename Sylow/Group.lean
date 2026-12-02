@@ -1,3 +1,4 @@
+module
 import Mathlib.Data.Fintype.Basic
 
 def Injective {α β : Type*} (f : α → β) : Prop :=
@@ -5,7 +6,7 @@ def Injective {α β : Type*} (f : α → β) : Prop :=
 
 structure FinGroup (α : Type*) where
     finite : Fintype α
-    mul : α → α → α  
+    mul : α → α → α
     one : α
     inv : α → α
     mul_assoc : ∀ (a b c : α), mul (mul a b) c = mul a (mul b c)
@@ -15,11 +16,11 @@ structure FinGroup (α : Type*) where
     inv_mul : ∀ (a : α), mul (inv a) a = one
 
 structure FinGroupHom (G : FinGroup α)(H : FinGroup β) where
-    map : α → β 
+    map : α → β
     is_hom : ∀ (a : α) (b : α), map (G.mul a b) = H.mul (map a) (map b)
 
 structure FinGroupAction (G: FinGroup α) (β : Type*) [Fintype β] where
-    map : α → β → β 
+    map : α → β → β
     one_act : ∀ (x : β), map G.one x = x
     is_assoc : ∀ (a b : α), ∀ (x : β),
                          map (G.mul a b) x = map b (map a x)
@@ -31,6 +32,12 @@ structure SubGroup {α : Type*} (G : FinGroup α) where
     mul_closed : ∀ (x y : α), x ∈ S → y ∈ S → G.mul x y ∈ S
     inv_closed : ∀ (x : α), x ∈ S → G.inv x ∈ S
 
+def orbit {α β: Type*}[Fintype β] (G : FinGroup α)(A : FinGroupAction G β) (x : β) : Set β :=
+    { b : β | ∃ g : α, b = A.map g x }
+
+def Stab {α β : Type*}[Fintype β] (G : FinGroup α)(A : FinGroupAction G β)(x : β) : Set α :=
+    { g : α | A.map g x = x }
+
 
 def Divides (a b : Nat) : Prop := ∃ (k : Nat), b = k * a
 
@@ -39,17 +46,19 @@ def Prime (p : Nat) : Prop := ∀ (a : Nat), Divides a p → (a = 1) ∨ (a = p)
 def Coprime (a b : Nat) : Prop :=
 ¬ ∃ (c : Nat), (c ≠ 1) ∧ (Divides c a) ∧ (Divides c b)
 
-def conj (G: FinGroup α): FinGroupAction G n :=
-    {
-        map := fun g x => G.mul (G.mul (G.inv g) x) g
-        one_act := by
-            sorry
+def left_mul {α : Type*}[Fintype α](G : FinGroup α) : FinGroupAction G α :=
+{
+    map := fun g x => G.mul g x
+    one_act := by sorry
+    is_assoc := by sorry
+}
 
-        is_assoc := by
-            sorry
-
-
-    }
+def conj {α : Type*}[Fintype α](G : FinGroup α) : FinGroupAction G α :=
+{
+    map := fun g x => G.mul (G.mul (G.inv g) x) g
+    one_act := by sorry
+    is_assoc := by sorry
+}
 
 theorem lemma_1
 (G : FinGroup n)(hn : n = p^k*m)(hp : Prime p)(hpm : ¬ Divides p m) :
