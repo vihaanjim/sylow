@@ -1,4 +1,5 @@
 import Mathlib.Data.Fintype.Basic
+import Mathlib.Data.Finset.Card
 
 def Injective {α β : Type*} (f : α → β) : Prop :=
 ∀ (a b : α), (f a) = (f b) → a = b
@@ -14,11 +15,15 @@ structure FinGroup (α : Type*) where
     mul_inv : ∀ (a : α), mul a (inv a) = one
     inv_mul : ∀ (a : α), mul (inv a) a = one
 
-structure FinGroupHom (G : FinGroup α)(H : FinGroup β) where
+def univ {α : Type*} (G : FinGroup α) := G.finite.elems
+def order {α : Type*} (G : FinGroup α) := Finset.card (univ G)
+
+structure FinGroupHom (G : FinGroup α) (H : FinGroup β) where
     map : α → β 
     is_hom : ∀ (a : α) (b : α), map (G.mul a b) = H.mul (map a) (map b)
 
-structure FinGroupAction (G: FinGroup α) (β : Type*) [Fintype β] where
+structure FinGroupAction (G: FinGroup α) (β : Type*) where
+    finite : Fintype β
     map : α → β → β 
     one_act : ∀ (x : β), map G.one x = x
     is_assoc : ∀ (a b : α), ∀ (x : β),
@@ -34,20 +39,28 @@ structure SubGroup {α : Type*} (G : FinGroup α) where
 
 def Divides (a b : Nat) : Prop := ∃ (k : Nat), b = k * a
 
+infixl:10 " | " => Divides
+
 def Prime (p : Nat) : Prop := ∀ (a : Nat), Divides a p → (a = 1) ∨ (a = p)
 
 def Coprime (a b : Nat) : Prop :=
 ¬ ∃ (c : Nat), (c ≠ 1) ∧ (Divides c a) ∧ (Divides c b)
 
-def conj (G: FinGroup α): FinGroupAction G n :=
+
+theorem sylow_1
+{α : Type*} (G : FinGroup α) (p k : Nat) (hp : Prime p) (hkp : k > 0) (hdiv : p^k | order G) (hmax : p^(k+1) | order G) :
+   ∃ (H : SubGroup G), Finset.card H.S = p^k := by
+   sorry
+
+def conj (G: FinGroup α): FinGroupAction G α :=
     {
+        finite := G.finite
         map := fun g x => G.mul (G.mul (G.inv g) x) g
         one_act := by
             sorry
 
         is_assoc := by
             sorry
-
 
     }
 
