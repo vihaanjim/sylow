@@ -16,13 +16,11 @@ structure FinGroup (α : Type*) where
     inv_mul : ∀ (a : α), mul (inv a) a = one
 
 namespace FinGroup
-
 theorem inv_one (G : FinGroup α) : G.inv G.one = G.one := by
     have h : G.mul (G.inv G.one) G.one = G.one := by
         apply G.inv_mul G.one
     rw [G.mul_one] at h
     exact h
-
 
 theorem inv_unique_left (G : FinGroup α) : ∀ (a b : α), G.mul a b = G.one →  b = G.inv a := by
     intro a b h
@@ -54,7 +52,6 @@ theorem inv_prod (G : FinGroup α) : ∀ (a b : α), G.inv (G.mul a b) = G.mul (
     apply inv_unique_right G (G.mul (G.inv b) (G.inv a)) (G.mul a b)
     simp [G.mul_assoc]
     simp [← G.mul_assoc, G.inv_mul, G.mul_one]
-
 
 def univ {α : Type*} (G : FinGroup α) := G.finite.elems
 def order {α : Type*} (G : FinGroup α) := Finset.card (univ G)
@@ -106,7 +103,6 @@ structure SylowSize {α : Type*} (G : FinGroup α) where
     hsize : G.order = p^k * m
     hmax : ¬ (p^(k+1) | G.order)
 
-
 namespace SylowSize
 def n {α : Type*} {G : FinGroup α} (Q : SylowSize G) : Nat := Q.p ^ Q.k
 lemma divides {α : Type*} {G : FinGroup α} (Q : SylowSize G) : Q.n | G.order := by
@@ -149,6 +145,11 @@ theorem lemma_1 {n p k m : ℕ} {α : Type*}
 True := by
     sorry
 
+theorem sylow_1
+{α : Type*} (G : FinGroup α) (p k : Nat) (hp : Prime p) (hkp : k > 0) (hdiv : p^k | G.order) (hmax : p^(k+1) | G.order) :
+   ∃ (H : SubGroup G), Finset.card H.S = p^k := by
+   sorry
+
 theorem sylow_2
 {α : Type*} (G : FinGroup α) (H K : SubGroup G) (Q : SylowSize G) :
 H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S → (conj G).map g h ∈ K.S := by
@@ -158,8 +159,3 @@ theorem sylow_3
 {α : Type*} (G : FinGroup α) (Q : SylowSize G) (S : Finset (Finset α)) :
 (∀ (H : SubGroup G), H.S ∈ S ↔ H.order = Q.n) → (S.card | Q.m) ∧ ∃ (a : Nat), S.card = Q.p*a + 1 := by
     sorry
-
-/- theorem lemma_1 -/
-/- (G : FinGroup n)(hn : n = p^k*m)(hp : Prime p)(hpm : ¬ Divides p m) : -/
-/- True := by -/
-    /- sorry -/
