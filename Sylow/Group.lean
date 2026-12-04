@@ -55,7 +55,11 @@ theorem inv_prod (G : FinGroup α) : ∀ (a b : α), G.inv (G.mul a b) = G.mul (
     simp [G.mul_assoc]
     simp [← G.mul_assoc, G.inv_mul, G.mul_one]
 
-def univ {α : Type*} (G : FinGroup α) := G.finite.elems
+-- Align univ with standard Finset.univ using the Fintype instance from G
+def univ {α : Type*} (G : FinGroup α) : Finset α :=
+  haveI := G.finite
+  Finset.univ
+
 def order {α : Type*} (G : FinGroup α) := Finset.card (univ G)
 end FinGroup
 
@@ -72,7 +76,7 @@ structure FinGroupAction (G: FinGroup α) (β : Type*) where
 
 structure SubGroup {α : Type*} (G : FinGroup α) where
     S : Finset α
-    subset : S ⊆ G.finite.elems
+    subset : S ⊆ G.univ
     one_member : G.one ∈ S
     mul_closed : ∀ (x y : α), x ∈ S → y ∈ S → G.mul x y ∈ S
     inv_closed : ∀ (x : α), x ∈ S → G.inv x ∈ S
@@ -81,11 +85,51 @@ namespace SubGroup
 def order {α : Type*} {G : FinGroup α} (H : SubGroup G) := H.S.card
 end SubGroup
 
-def orbit {α β: Type*} (G : FinGroup α)(A : FinGroupAction G β) (x : β) : Set β :=
-    { b : β | ∃ g : α, b = A.map g x }
+noncomputable def orbit {α β: Type*} (G : FinGroup α)(A : FinGroupAction G β) (x : β) : Finset β :=
+    haveI : Fintype α := G.finite
+    haveI : Fintype β := A.finite
+    have : DecidableEq β := Classical.decEq β
+    Finset.image (fun g => A.map g x) Finset.univ
 
-def Stab {α β : Type*} (G : FinGroup α)(A : FinGroupAction G β)(x : β) : Set α :=
-    { g : α | A.map g x = x }
+noncomputable def stab {α β : Type*} (G : FinGroup α)(A : FinGroupAction G β)(x : β) : SubGroup G :=
+    haveI ha : Fintype α := G.finite
+    have hb : DecidableEq β := Classical.decEq β
+    {
+        S := Finset.filter (fun g => A.map g x = x) Finset.univ
+        subset := by
+            intro g hg
+            exact @Fintype.complete α G.finite g
+
+        one_member := by
+            rw [Finset.mem_filter]
+            constructor
+            exact Finset.mem_univ G.one
+            rw [A.one_act]
+
+        mul_closed := by
+            intro a b h1 h2
+            rw [Finset.mem_filter]
+            constructor
+            exact Finset.mem_univ (G.mul a b)
+            rw [A.is_assoc]
+            have a_stab := (Finset.mem_filter.mp h1).2
+            have b_stab := (Finset.mem_filter.mp h2).2
+            rw [b_stab]
+            rw [a_stab]
+
+        inv_closed := by
+            intro a h
+            rw [Finset.mem_filter]
+            constructor
+            exact Finset.mem_univ (G.inv a)
+            have a_stab := (Finset.mem_filter.mp h).2
+            have act_id : A.map (G.mul (G.inv a) a) x = x := by
+                rw [G.inv_mul]
+                rw [A.one_act]
+            rw [A.is_assoc] at act_id
+            rw [a_stab] at act_id
+            exact act_id
+    }
 
 
 def Divides (a b : Nat) : Prop := ∃ (k : Nat), b = k * a
@@ -175,6 +219,13 @@ def conj {α : Type*}(G : FinGroup α) : FinGroupAction G α :=
         rw [FinGroup.inv_prod]
         simp [G.mul_assoc]
 }
+
+
+
+theorem orbit_stab (G : FinGroup α)(A : FinGroupAction G β) :
+∀ (x : β), G.order = (Finset.card (orbit G A x))*(stab G A x).order := by
+    intro x
+    sorry
 
 theorem lemma_1 {n p k m : ℕ} {α : Type*}
 (G : FinGroup α)(hn : n = p^k*m)(hp : Prime p)(hpm : ¬ Divides p m) :
