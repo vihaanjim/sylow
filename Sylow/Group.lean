@@ -1,5 +1,6 @@
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Finset.Card
+import Mathlib.Data.Finset.Powerset
 
 def Injective {α β : Type*} (f : α → β) : Prop :=
 ∀ (a b : α), (f a) = (f b) → a = b
@@ -16,6 +17,7 @@ structure FinGroup (α : Type*) where
     inv_mul : ∀ (a : α), mul (inv a) a = one
 
 namespace FinGroup
+
 theorem inv_one (G : FinGroup α) : G.inv G.one = G.one := by
     have h : G.mul (G.inv G.one) G.one = G.one := by
         apply G.inv_mul G.one
@@ -123,6 +125,40 @@ def left_mul {α : Type*}(G : FinGroup α) : FinGroupAction G α :=
     is_assoc := by
         intro a b x
         apply G.mul_assoc
+}
+
+theorem left_mul_inj {α : Type*}(G : FinGroup α)(g : α) : Function.Injective ((left_mul G).map g) := by
+    unfold Function.Injective
+    unfold left_mul
+    simp
+    intro a1 a2 h
+    -- h : G.mul g a1 = G.mul g a2
+    -- |- a1 = a2
+    calc
+        a1 = G.mul G.one a1 := by rw [G.one_mul]
+        _ = G.mul (G.mul (G.inv g) g) a1 := by rw [G.inv_mul]
+        _ = G.mul (G.inv g) (G.mul g a1) := by rw [G.mul_assoc]
+        _ = G.mul (G.inv g) (G.mul g a2) := by rw [h]
+        _ = G.mul (G.mul (G.inv g) g) a2 := by rw [<- G.mul_assoc]
+        _ = G.mul G.one a2 := by rw [<- G.inv_mul]
+        _ = a2 := by rw [G.one_mul]
+
+def coset {α : Type*}(G : FinGroup α) : FinGroupAction G (Finset α) :=
+{
+    finite := by sorry -- this is harder than expected
+    map := fun g X =>
+        X.map {toFun := ((left_mul G).map g)
+               inj' := by exact (left_mul_inj G g)}
+    one_act := by
+        intro X
+        ext x
+        simp [left_mul, G.one_mul]
+    is_assoc := by
+        intro a b X
+        rewrite [X.map_map]
+        simp
+        ext x
+        simp [left_mul, G.mul_assoc]
 }
 
 def conj {α : Type*}(G : FinGroup α) : FinGroupAction G α :=
