@@ -1,6 +1,7 @@
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Powerset
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 def Injective {α β : Type*} (f : α → β) : Prop :=
 ∀ (a b : α), (f a) = (f b) → a = b
@@ -171,39 +172,26 @@ def left_mul {α : Type*}(G : FinGroup α) : FinGroupAction G α :=
         apply G.mul_assoc
 }
 
-theorem left_mul_inj {α : Type*}(G : FinGroup α)(g : α) : Function.Injective ((left_mul G).map g) := by
-    unfold Function.Injective
-    unfold left_mul
-    simp
-    intro a1 a2 h
-    -- h : G.mul g a1 = G.mul g a2
-    -- |- a1 = a2
-    calc
-        a1 = G.mul G.one a1 := by rw [G.one_mul]
-        _ = G.mul (G.mul (G.inv g) g) a1 := by rw [G.inv_mul]
-        _ = G.mul (G.inv g) (G.mul g a1) := by rw [G.mul_assoc]
-        _ = G.mul (G.inv g) (G.mul g a2) := by rw [h]
-        _ = G.mul (G.mul (G.inv g) g) a2 := by rw [<- G.mul_assoc]
-        _ = G.mul G.one a2 := by rw [<- G.inv_mul]
-        _ = a2 := by rw [G.one_mul]
-
-def coset {α : Type*}(G : FinGroup α) : FinGroupAction G (Finset α) :=
+def left_mul_inj {α : Type*}(G : FinGroup α)(g : α) : α ↪ α :=
 {
-    finite := by sorry -- this is harder than expected
-    map := fun g X =>
-        X.map {toFun := ((left_mul G).map g)
-               inj' := by exact (left_mul_inj G g)}
-    one_act := by
-        intro X
-        ext x
-        simp [left_mul, G.one_mul]
-    is_assoc := by
-        intro a b X
-        rewrite [X.map_map]
+    toFun := ((left_mul G).map g)
+    inj' := by
+        unfold Function.Injective
+        unfold left_mul
         simp
-        ext x
-        simp [left_mul, G.mul_assoc]
+        intro a1 a2 h
+        -- h : G.mul g a1 = G.mul g a2
+        -- |- a1 = a2
+        calc
+            a1 = G.mul G.one a1 := by rw [G.one_mul]
+            _ = G.mul (G.mul (G.inv g) g) a1 := by rw [G.inv_mul]
+            _ = G.mul (G.inv g) (G.mul g a1) := by rw [G.mul_assoc]
+            _ = G.mul (G.inv g) (G.mul g a2) := by rw [h]
+            _ = G.mul (G.mul (G.inv g) g) a2 := by rw [<- G.mul_assoc]
+            _ = G.mul G.one a2 := by rw [<- G.inv_mul]
+            _ = a2 := by rw [G.one_mul]
 }
+    
 
 def conj {α : Type*}(G : FinGroup α) : FinGroupAction G α :=
 {
@@ -220,7 +208,44 @@ def conj {α : Type*}(G : FinGroup α) : FinGroupAction G α :=
         simp [G.mul_assoc]
 }
 
+def coset {α : Type*}(G : FinGroup α) : FinGroupAction G (Finset α) :=
+{
+    finite := by sorry -- this is harder than expected
+    map := fun g X => X.map (left_mul_inj G g)
+    one_act := by
+        intro X
+        ext x
+        simp [left_mul_inj, left_mul, G.one_mul]
+    is_assoc := by
+        intro a b X
+        rewrite [X.map_map]
+        simp [left_mul_inj]
+        ext x
+        simp [left_mul, G.mul_assoc]
+}
 
+theorem coset_card {α : Type*}(G : FinGroup α)(X : Finset α) :
+∀ (g : α), ((coset G).map g X).card = X.card := by
+    intro g
+    calc ((coset G).map g X).card = (X.map (left_mul_inj G g)).card := by rfl
+         _ = X.card := by rw [X.card_map]
+
+theorem lagrange {α : Type*}(G : FinGroup α) :
+∀ (H : SubGroup G), H.order | G.order := by
+    intro H
+    have hα : DecidableEq α := Classical.decEq α
+    let cosets := G.univ.image (fun g => (coset G).map g H.S)
+    have hG : G.order = (Finset.biUnion cosets id).card := by
+        sorry
+    have hdisj : (↑(Finset.biUnion cosets id)).Pairwise_Disjoint := by
+        sorry
+    use cosets.card
+    calc
+        G.order = (Finset.biUnion cosets id).card := by exact hG
+        _ = ∑ u ∈ cosets, u.card := by exact (Finset.card_biUnion hdisj)
+        _ = ∑ u ∈ cosets, H.order := by sorry
+        _ = cosets.card * H.order := by exact Finset.sum_const_nat fun x => congrFun rfl
+    
 
 theorem orbit_stab (G : FinGroup α)(A : FinGroupAction G β) :
 ∀ (x : β), G.order = (Finset.card (orbit G A x))*(stab G A x).order := by
