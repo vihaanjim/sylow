@@ -248,12 +248,12 @@ noncomputable def index (G : FinGroup α)(H : SubGroup G) :=
     Finset.card (all_cosets G H)
 
 def disjoint (A : Finset α)(B : Finset α) :=
-    ∀ (a : α), a ∈ A → a ∉ B ∧ ∀ (b : α), b ∈ B → b ∉ A
+    (∀ (a : α), a ∈ A → a ∉ B) ∧ (∀ (b : α), b ∈ B → b ∉ A)
 
 structure Partition (G : FinGroup α) where
     subsets : Finset (Finset α)
     cover : ∀ (g : α), ∃ (s : Finset α), (s ∈ subsets) ∧ g ∈ s
-    disjoint : ∀ (a : Finset α), a ∈ subsets → ∀ (b : Finset α), b ∈ subsets → disjoint a b
+    disjoint : ∀ (a : Finset α), a ∈ subsets → ∀ (b : Finset α), b ∈ subsets → (b ≠ a → disjoint a b)
 
 theorem partition_card (G : FinGroup α) : ∀ (P : Partition G), G.order = P.subsets.sum Finset.card := by
     intro P
@@ -266,8 +266,35 @@ theorem lagrange {α : Type*}(G : FinGroup α) :
     let cosets := all_cosets G H
     let partition : Partition G := {
         subsets := cosets,
-        cover := by sorry,
-        disjoint := by sorry
+        cover := by
+            have _ : Fintype α := G.finite
+            have _ : DecidableEq (Finset α) := Classical.decEq (Finset α)
+            intro g
+            let action := coset G
+            use action.map g H.S
+            constructor
+            unfold cosets
+            unfold all_cosets
+            simp [Finset.mem_image]
+            use g
+            dsimp [action]
+            dsimp [coset]
+            unfold left_mul_inj
+            rw [Finset.mem_map]
+            use G.one
+            constructor
+            exact H.one_member
+            simp
+            dsimp [left_mul]
+            rw [G.mul_one]
+        disjoint := by
+            intro a ha
+            intro b hb hba
+            constructor
+            intro x hx
+            sorry
+            intro y hy
+            sorry
     }
     have h : G.order = (partition.subsets.sum Finset.card) := by exact partition_card G partition
     have cosets_eq : partition.subsets.sum Finset.card = partition.subsets.sum (fun _ => H.S.card) := by sorry
