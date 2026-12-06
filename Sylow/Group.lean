@@ -288,8 +288,7 @@ theorem lagrange {α : Type*}(G : FinGroup α) :
             dsimp [left_mul]
             rw [G.mul_one]
         disjoint := by
-            intro a ha
-            intro b hb hba
+            intro a ha b hb hba
             constructor
             intro x hx
             sorry
@@ -297,11 +296,24 @@ theorem lagrange {α : Type*}(G : FinGroup α) :
             sorry
     }
     have h : G.order = (partition.subsets.sum Finset.card) := by exact partition_card G partition
-    have cosets_eq : partition.subsets.sum Finset.card = partition.subsets.sum (fun _ => H.S.card) := by sorry
+    have cosets_eq : partition.subsets.sum Finset.card = partition.subsets.sum (fun _ => H.S.card) := by
+        have hc : ∀ x ∈ partition.subsets, Finset.card x = H.S.card := by
+            intro x hx
+            dsimp [partition] at hx
+            unfold cosets at hx
+            unfold all_cosets at hx
+            simp [Finset.mem_image] at hx
+            obtain ⟨ a, ha ⟩ := hx
+            rw [← ha]
+            apply coset_card G H.S a
+        rw [Finset.sum_congr]
+        rfl
+        intro x hx
+        exact hc x hx
     rw [cosets_eq, Finset.sum_const] at h
     rw [← SubGroup.order] at h
     rw [← index] at h
-    simp [nsmul_eq_mul] at h
+    simp at h
     rw [mul_comm] at h
     exact h
 
