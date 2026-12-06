@@ -256,6 +256,7 @@ structure Partition (G : FinGroup α) where
     disjoint : ∀ (a : Finset α), a ∈ subsets → ∀ (b : Finset α), b ∈ subsets → disjoint a b
 
 theorem partition_card (G : FinGroup α) : ∀ (P : Partition G), G.order = P.subsets.sum Finset.card := by
+    intro P
     sorry
 
 theorem lagrange {α : Type*}(G : FinGroup α) :
@@ -278,11 +279,12 @@ theorem lagrange {α : Type*}(G : FinGroup α) :
     exact h
 
 
-
-
 theorem orbit_stab (G : FinGroup α)(A : FinGroupAction G β) :
 ∀ (x : β), G.order = (Finset.card (orbit G A x))*(stab G A x).order := by
     intro x
+    rw [lagrange G (stab G A x)]
+    rw [mul_comm]
+    congr
     sorry
 
 theorem lemma_1 {n p k m : ℕ} {α : Type*}
