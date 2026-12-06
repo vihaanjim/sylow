@@ -2,6 +2,7 @@ import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.Ring.Basic
 
 def Injective {α β : Type*} (f : α → β) : Prop :=
 ∀ (a b : α), (f a) = (f b) → a = b
@@ -191,7 +192,7 @@ def left_mul_inj {α : Type*}(G : FinGroup α)(g : α) : α ↪ α :=
             _ = G.mul G.one a2 := by rw [<- G.inv_mul]
             _ = a2 := by rw [G.one_mul]
 }
-    
+
 
 def conj {α : Type*}(G : FinGroup α) : FinGroupAction G α :=
 {
@@ -210,7 +211,13 @@ def conj {α : Type*}(G : FinGroup α) : FinGroupAction G α :=
 
 def coset {α : Type*}(G : FinGroup α) : FinGroupAction G (Finset α) :=
 {
-    finite := by sorry -- this is harder than expected
+    finite := by
+        haveI ha : Fintype α := G.finite
+        refine {elems := Finset.univ.powerset, complete := ?_}
+        intro s
+        rw [Finset.mem_powerset]
+        intro x hx
+        exact Finset.mem_univ x
     map := fun g X => X.map (left_mul_inj G g)
     one_act := by
         intro X
@@ -230,22 +237,48 @@ theorem coset_card {α : Type*}(G : FinGroup α)(X : Finset α) :
     calc ((coset G).map g X).card = (X.map (left_mul_inj G g)).card := by rfl
          _ = X.card := by rw [X.card_map]
 
+noncomputable def all_cosets (G : FinGroup α)(H : SubGroup G) :=
+    let action := coset G
+    let f := (fun g => action.map g H.S)
+    haveI _ := G.finite
+    haveI _ :  DecidableEq (Finset α) := Classical.decEq (Finset α)
+    Finset.image f Finset.univ
+
+noncomputable def index (G : FinGroup α)(H : SubGroup G) :=
+    Finset.card (all_cosets G H)
+
+def disjoint (A : Finset α)(B : Finset α) :=
+    ∀ (a : α), a ∈ A → a ∉ B ∧ ∀ (b : α), b ∈ B → b ∉ A
+
+structure Partition (G : FinGroup α) where
+    subsets : Finset (Finset α)
+    cover : ∀ (g : α), ∃ (s : Finset α), (s ∈ subsets) ∧ g ∈ s
+    disjoint : ∀ (a : Finset α), a ∈ subsets → ∀ (b : Finset α), b ∈ subsets → disjoint a b
+
+theorem partition_card (G : FinGroup α) : ∀ (P : Partition G), G.order = P.subsets.sum Finset.card := by
+    sorry
+
 theorem lagrange {α : Type*}(G : FinGroup α) :
-∀ (H : SubGroup G), H.order | G.order := by
+∀ (H : SubGroup G),  G.order = H.order * (index G H) := by
     intro H
     have hα : DecidableEq α := Classical.decEq α
-    let cosets := G.univ.image (fun g => (coset G).map g H.S)
-    have hG : G.order = (Finset.biUnion cosets id).card := by
-        sorry
-    have hdisj : (↑(Finset.biUnion cosets id)).Pairwise_Disjoint := by
-        sorry
-    use cosets.card
-    calc
-        G.order = (Finset.biUnion cosets id).card := by exact hG
-        _ = ∑ u ∈ cosets, u.card := by exact (Finset.card_biUnion hdisj)
-        _ = ∑ u ∈ cosets, H.order := by sorry
-        _ = cosets.card * H.order := by exact Finset.sum_const_nat fun x => congrFun rfl
-    
+    let cosets := all_cosets G H
+    let partition : Partition G := {
+        subsets := cosets,
+        cover := by sorry,
+        disjoint := by sorry
+    }
+    have h : G.order = (partition.subsets.sum Finset.card) := by exact partition_card G partition
+    have cosets_eq : partition.subsets.sum Finset.card = partition.subsets.sum (fun _ => H.S.card) := by sorry
+    rw [cosets_eq, Finset.sum_const] at h
+    rw [← SubGroup.order] at h
+    rw [← index] at h
+    simp [nsmul_eq_mul] at h
+    rw [mul_comm] at h
+    exact h
+
+
+
 
 theorem orbit_stab (G : FinGroup α)(A : FinGroupAction G β) :
 ∀ (x : β), G.order = (Finset.card (orbit G A x))*(stab G A x).order := by
