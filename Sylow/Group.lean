@@ -324,6 +324,10 @@ theorem orbit_stab (G : FinGroup α)(A : FinGroupAction G β) :
     rw [lagrange G (stab G A x)]
     rw [mul_comm]
     congr
+    unfold index
+    unfold all_cosets
+    unfold orbit
+    simp
     sorry
 
 theorem lemma_1 {n p k m : ℕ} {α : Type*}
