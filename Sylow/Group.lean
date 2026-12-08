@@ -239,6 +239,14 @@ noncomputable def all_cosets (G : FinGroup α)(H : SubGroup G) :=
     haveI _ :  DecidableEq (Finset α) := Classical.decEq (Finset α)
     Finset.image (fun g => G.coset.map g H.S) Finset.univ
 
+theorem all_cosets_mem (G : FinGroup α)(H : SubGroup G) :
+∀ (g : α), G.coset.map g H.S ∈ G.all_cosets H := by
+    intro g
+    unfold all_cosets
+    apply (@Finset.mem_image _ _ (Classical.decEq (Finset α))).mpr 
+    refine ⟨g, ?_⟩
+    simp
+
 noncomputable def index (G : FinGroup α)(H : SubGroup G) :=
     Finset.card (all_cosets G H)
 
@@ -520,16 +528,30 @@ Finset.image (G.coset_to_orbit A x) (G.all_cosets (G.stab A x)) = G.orbit A x :=
       rw [<- haIm]
       simp [coset_to_orbit, haIn, orbit]
     · intro h
+      simp [orbit] at h
+      obtain ⟨g, hg⟩ := h
       apply Finset.mem_image.mpr
-      refine ⟨(G.stab A x).S, ?_⟩
+      refine ⟨G.coset.map g (G.stab A x).S, ?_⟩
       constructor
-      · unfold all_cosets
-        apply (@Finset.mem_image _ _ (Classical.decEq (Finset α))).mpr 
-        refine ⟨G.one, ?_⟩
-        simp
-        rw [G.coset.one_act]
-      · simp [coset_to_orbit]
-        sorry
+      · exact all_cosets_mem G (G.stab A x) g
+      · simp [coset_to_orbit, all_cosets_mem]
+        generalize_proofs hg'
+        set g' := Classical.choose hg' with hg''
+        apply Classical.choose_spec at hg'
+        rewrite [<- hg''] at hg'
+        obtain ⟨_, hg'⟩ := hg'
+        have hin : A.map (G.mul (G.inv g) g') x = x := by
+            apply Finset.ext_iff.mp at hg'
+            simp [coset, left_mul_inj, left_mul, stab] at hg'
+            sorry
+        -- ⊢ A.map g' x = a
+        calc
+            A.map g' x = A.map (G.mul G.one g') x := by rw [G.one_mul]
+            _ = A.map (G.mul (G.mul g (G.inv g)) g') x := by rw [G.mul_inv]
+            _ = A.map (G.mul g (G.mul (G.inv g) g')) x := by rw [G.mul_assoc]
+            _ = A.map g (A.map (G.mul (G.inv g) g') x) := by rw [A.is_assoc]
+            _ = A.map g x := by rw [hin]
+            _ = a := by rw [hg]
 
 theorem orbit_stab (G : FinGroup α)(A : FinGroupAction G β) :
 ∀ (x : β), G.order = (Finset.card (G.orbit A x))*(G.stab A x).order := by
