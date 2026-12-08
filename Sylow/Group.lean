@@ -235,11 +235,9 @@ theorem coset_card (G : FinGroup α)(X : Finset α) :
          _ = X.card := by rw [X.card_map]
 
 noncomputable def all_cosets (G : FinGroup α)(H : SubGroup G) :=
-    let action := G.coset
-    let f := (fun g => action.map g H.S)
     haveI _ := G.finite
     haveI _ :  DecidableEq (Finset α) := Classical.decEq (Finset α)
-    Finset.image f Finset.univ
+    Finset.image (fun g => G.coset.map g H.S) Finset.univ
 
 noncomputable def index (G : FinGroup α)(H : SubGroup G) :=
     Finset.card (all_cosets G H)
@@ -495,6 +493,43 @@ theorem lagrange {α : Type*}(G : FinGroup α) :
     rw [mul_comm] at h
     exact h
 
+noncomputable def coset_to_orbit (G : FinGroup α)(A : FinGroupAction G β)(x : β)(S : Finset α) : β :=
+    have hα : DecidableEq α := Classical.decEq α
+    have hβ : DecidableEq β := Classical.decEq β
+    let stab := G.stab A x
+    if h : S ∈ G.all_cosets stab then
+        have hg : ∃ g ∈ G.univ, G.coset.map g stab.S = S := by
+             unfold all_cosets at h
+             apply (@Finset.mem_image _ _ (Classical.decEq (Finset α)) _ _ _).mp
+             unfold univ
+             exact h
+        A.map (Classical.choose hg) x
+    else x
+
+lemma coset_to_orbit_inj (G : FinGroup α)(A : FinGroupAction G β)(x : β) :
+Set.InjOn (coset_to_orbit G A x) (↑(G.all_cosets (G.stab A x)) : Set (Finset α)) := by
+    sorry
+
+lemma coset_to_orbit_image (G : FinGroup α)(A : FinGroupAction G β)(x : β)[DecidableEq β] :
+Finset.image (G.coset_to_orbit A x) (G.all_cosets (G.stab A x)) = G.orbit A x := by
+    ext a
+    constructor
+    · intro h
+      apply Finset.mem_image.mp at h
+      obtain ⟨_, ⟨haIn, haIm⟩⟩ := h
+      rw [<- haIm]
+      simp [coset_to_orbit, haIn, orbit]
+    · intro h
+      apply Finset.mem_image.mpr
+      refine ⟨(G.stab A x).S, ?_⟩
+      constructor
+      · unfold all_cosets
+        apply (@Finset.mem_image _ _ (Classical.decEq (Finset α))).mpr 
+        refine ⟨G.one, ?_⟩
+        simp
+        rw [G.coset.one_act]
+      · simp [coset_to_orbit]
+        sorry
 
 theorem orbit_stab (G : FinGroup α)(A : FinGroupAction G β) :
 ∀ (x : β), G.order = (Finset.card (G.orbit A x))*(G.stab A x).order := by
@@ -503,10 +538,10 @@ theorem orbit_stab (G : FinGroup α)(A : FinGroupAction G β) :
     rw [mul_comm]
     congr
     unfold index
-    unfold all_cosets
-    unfold orbit
-    simp
-    sorry
+    -- ⊢ (G.all_cosets (G.stab A x)).card = (G.orbit A x).card
+    have hβ : DecidableEq β := Classical.decEq β
+    rw [<- Finset.card_image_of_injOn (coset_to_orbit_inj G A x)]
+    rw [coset_to_orbit_image]
 
 theorem lemma_1 {n p k m : ℕ} {α : Type*}
 (G : FinGroup α)(hn : n = p^k*m)(hp : Prime p)(hpm : ¬ Divides p m) :
