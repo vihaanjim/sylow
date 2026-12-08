@@ -4,9 +4,6 @@ import Mathlib.Data.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Ring.Basic
 
-def Injective {α β : Type*} (f : α → β) : Prop :=
-∀ (a b : α), (f a) = (f b) → a = b
-
 structure FinGroup (α : Type*) where
     finite : Fintype α
     mul : α → α → α
@@ -58,11 +55,11 @@ theorem inv_prod (G : FinGroup α) : ∀ (a b : α), G.inv (G.mul a b) = G.mul (
     simp [← G.mul_assoc, G.inv_mul, G.mul_one]
 
 -- Align univ with standard Finset.univ using the Fintype instance from G
-def univ {α : Type*} (G : FinGroup α) : Finset α :=
+def univ (G : FinGroup α) : Finset α :=
   haveI := G.finite
   Finset.univ
 
-def order {α : Type*} (G : FinGroup α) := Finset.card (univ G)
+def order (G : FinGroup α) := Finset.card (univ G)
 end FinGroup
 
 structure FinGroupHom (G : FinGroup α) (H : FinGroup β) where
@@ -76,7 +73,7 @@ structure FinGroupAction (G: FinGroup α) (β : Type*) where
     is_assoc : ∀ (a b : α), ∀ (x : β),
                          map (G.mul a b) x = map a (map b x)
 
-structure SubGroup {α : Type*} (G : FinGroup α) where
+structure SubGroup (G : FinGroup α) where
     S : Finset α
     subset : S ⊆ G.univ
     one_member : G.one ∈ S
@@ -84,16 +81,44 @@ structure SubGroup {α : Type*} (G : FinGroup α) where
     inv_closed : ∀ (x : α), x ∈ S → G.inv x ∈ S
 
 namespace SubGroup
-def order {α : Type*} {G : FinGroup α} (H : SubGroup G) := H.S.card
+def order {G : FinGroup α} (H : SubGroup G) := H.S.card
 end SubGroup
 
-noncomputable def orbit {α β: Type*} (G : FinGroup α)(A : FinGroupAction G β) (x : β) : Finset β :=
+def Divides (a b : Nat) : Prop := ∃ (k : Nat), b = k * a
+
+infixl:10 " | " => Divides
+
+def Prime (p : Nat) : Prop := ∀ (a : Nat), Divides a p → (a = 1) ∨ (a = p)
+
+def Coprime (a b : Nat) : Prop :=
+¬ ∃ (c : Nat), (c ≠ 1) ∧ (Divides c a) ∧ (Divides c b)
+
+structure SylowSize (G : FinGroup α) where
+    p : Nat
+    k : Nat
+    m : Nat
+    hpp : Prime p
+    hsize : G.order = p^k * m
+    hmax : ¬ (p^(k+1) | G.order)
+
+namespace SylowSize
+def n {G : FinGroup α} (Q : SylowSize G) : Nat := Q.p ^ Q.k
+lemma divides {G : FinGroup α} (Q : SylowSize G) : Q.n | G.order := by
+    unfold Divides
+    unfold n
+    use Q.m
+    rewrite [Q.hsize]
+    rw [Nat.mul_comm]
+end SylowSize
+
+namespace FinGroup
+noncomputable def orbit (G : FinGroup α)(A : FinGroupAction G β) (x : β) : Finset β :=
     haveI : Fintype α := G.finite
     haveI : Fintype β := A.finite
     have : DecidableEq β := Classical.decEq β
     Finset.image (fun g => A.map g x) Finset.univ
 
-noncomputable def stab {α β : Type*} (G : FinGroup α)(A : FinGroupAction G β)(x : β) : SubGroup G :=
+noncomputable def stab (G : FinGroup α)(A : FinGroupAction G β)(x : β) : SubGroup G :=
     haveI ha : Fintype α := G.finite
     have hb : DecidableEq β := Classical.decEq β
     {
@@ -133,35 +158,7 @@ noncomputable def stab {α β : Type*} (G : FinGroup α)(A : FinGroupAction G β
             exact act_id
     }
 
-
-def Divides (a b : Nat) : Prop := ∃ (k : Nat), b = k * a
-
-infixl:10 " | " => Divides
-
-def Prime (p : Nat) : Prop := ∀ (a : Nat), Divides a p → (a = 1) ∨ (a = p)
-
-def Coprime (a b : Nat) : Prop :=
-¬ ∃ (c : Nat), (c ≠ 1) ∧ (Divides c a) ∧ (Divides c b)
-
-structure SylowSize {α : Type*} (G : FinGroup α) where
-    p : Nat
-    k : Nat
-    m : Nat
-    hpp : Prime p
-    hsize : G.order = p^k * m
-    hmax : ¬ (p^(k+1) | G.order)
-
-namespace SylowSize
-def n {α : Type*} {G : FinGroup α} (Q : SylowSize G) : Nat := Q.p ^ Q.k
-lemma divides {α : Type*} {G : FinGroup α} (Q : SylowSize G) : Q.n | G.order := by
-    unfold Divides
-    unfold n
-    use Q.m
-    rewrite [Q.hsize]
-    rw [Nat.mul_comm]
-end SylowSize
-
-def left_mul {α : Type*}(G : FinGroup α) : FinGroupAction G α :=
+def left_mul (G : FinGroup α) : FinGroupAction G α :=
 {
     finite := G.finite
     map := fun g x => G.mul g x
@@ -173,9 +170,9 @@ def left_mul {α : Type*}(G : FinGroup α) : FinGroupAction G α :=
         apply G.mul_assoc
 }
 
-def left_mul_inj {α : Type*}(G : FinGroup α)(g : α) : α ↪ α :=
+def left_mul_inj (G : FinGroup α)(g : α) : α ↪ α :=
 {
-    toFun := ((left_mul G).map g)
+    toFun := (G.left_mul.map g)
     inj' := by
         unfold Function.Injective
         unfold left_mul
@@ -194,7 +191,7 @@ def left_mul_inj {α : Type*}(G : FinGroup α)(g : α) : α ↪ α :=
 }
 
 
-def conj {α : Type*}(G : FinGroup α) : FinGroupAction G α :=
+def conj (G : FinGroup α) : FinGroupAction G α :=
 {
     finite := G.finite
     map := fun g x => G.mul (G.mul g x) (G.inv g)
@@ -209,7 +206,7 @@ def conj {α : Type*}(G : FinGroup α) : FinGroupAction G α :=
         simp [G.mul_assoc]
 }
 
-def coset {α : Type*}(G : FinGroup α) : FinGroupAction G (Finset α) :=
+def coset (G : FinGroup α) : FinGroupAction G (Finset α) :=
 {
     finite := by
         haveI ha : Fintype α := G.finite
@@ -231,14 +228,14 @@ def coset {α : Type*}(G : FinGroup α) : FinGroupAction G (Finset α) :=
         simp [left_mul, G.mul_assoc]
 }
 
-theorem coset_card {α : Type*}(G : FinGroup α)(X : Finset α) :
-∀ (g : α), ((coset G).map g X).card = X.card := by
+theorem coset_card (G : FinGroup α)(X : Finset α) :
+∀ (g : α), (G.coset.map g X).card = X.card := by
     intro g
-    calc ((coset G).map g X).card = (X.map (left_mul_inj G g)).card := by rfl
+    calc (G.coset.map g X).card = (X.map (left_mul_inj G g)).card := by rfl
          _ = X.card := by rw [X.card_map]
 
 noncomputable def all_cosets (G : FinGroup α)(H : SubGroup G) :=
-    let action := coset G
+    let action := G.coset
     let f := (fun g => action.map g H.S)
     haveI _ := G.finite
     haveI _ :  DecidableEq (Finset α) := Classical.decEq (Finset α)
@@ -285,7 +282,7 @@ theorem partition_card (G : FinGroup α) : ∀ (P : Partition G), G.order = P.su
     have disj := P.disjoint a ha b hb hab
     exact disj_to_Mathlib a b disj
 
-theorem cosets_eq_if (G : FinGroup α) (H : SubGroup G) (g g' : α) : (G.mul (G.inv g') g) ∈ H.S → (coset G).map g H.S = (coset G).map g' H.S := by
+theorem cosets_eq_if (G : FinGroup α) (H : SubGroup G) (g g' : α) : (G.mul (G.inv g') g) ∈ H.S → G.coset.map g H.S = G.coset.map g' H.S := by
     intro hyp
     ext x
     constructor
@@ -351,12 +348,6 @@ theorem cosets_eq_if (G : FinGroup α) (H : SubGroup G) (g g' : α) : (G.mul (G.
     unfold left_mul
     simp
     rw [h_calc]
-
-
-
-
-
-
 
 
 theorem lagrange {α : Type*}(G : FinGroup α) :
@@ -506,7 +497,7 @@ theorem lagrange {α : Type*}(G : FinGroup α) :
 
 
 theorem orbit_stab (G : FinGroup α)(A : FinGroupAction G β) :
-∀ (x : β), G.order = (Finset.card (orbit G A x))*(stab G A x).order := by
+∀ (x : β), G.order = (Finset.card (G.orbit A x))*(G.stab A x).order := by
     intro x
     rw [lagrange G (stab G A x)]
     rw [mul_comm]
@@ -523,16 +514,18 @@ True := by
     sorry
 
 theorem sylow_1
-{α : Type*} (G : FinGroup α) (p k : Nat) (hp : Prime p) (hkp : k > 0) (hdiv : p^k | G.order) (hmax : p^(k+1) | G.order) :
-   ∃ (H : SubGroup G), Finset.card H.S = p^k := by
+(G : FinGroup α) (Q : SylowSize G) :
+   ∃ (H : SubGroup G), H.S.card = Q.n := by
    sorry
 
 theorem sylow_2
-{α : Type*} (G : FinGroup α) (H K : SubGroup G) (Q : SylowSize G) :
-H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S → (conj G).map g h ∈ K.S := by
+(G : FinGroup α) (H K : SubGroup G) (Q : SylowSize G) :
+H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S → G.conj.map g h ∈ K.S := by
     sorry
 
 theorem sylow_3
-{α : Type*} (G : FinGroup α) (Q : SylowSize G) (S : Finset (Finset α)) :
+(G : FinGroup α) (Q : SylowSize G) (S : Finset (Finset α)) :
 (∀ (H : SubGroup G), H.S ∈ S ↔ H.order = Q.n) → (S.card | Q.m) ∧ ∃ (a : Nat), S.card = Q.p*a + 1 := by
     sorry
+
+end FinGroup
