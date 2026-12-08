@@ -243,7 +243,7 @@ theorem all_cosets_mem (G : FinGroup α)(H : SubGroup G) :
 ∀ (g : α), G.coset.map g H.S ∈ G.all_cosets H := by
     intro g
     unfold all_cosets
-    apply (@Finset.mem_image _ _ (Classical.decEq (Finset α))).mpr 
+    apply (@Finset.mem_image _ _ (Classical.decEq (Finset α))).mpr
     refine ⟨g, ?_⟩
     simp
 
@@ -291,35 +291,36 @@ theorem partition_card (G : FinGroup α) : ∀ (P : Partition G), G.order = P.su
 theorem cosets_eq_if (G : FinGroup α) (H : SubGroup G) (g g' : α) : (G.mul (G.inv g') g) ∈ H.S → G.coset.map g H.S = G.coset.map g' H.S := by
     intro hyp
     ext x
+    have h_subset (q r : α): G.mul (G.inv r) q ∈ H.S → (x ∈ G.coset.map q H.S → x ∈ G.coset.map r H.S) := by
+        intro hqr hx
+        unfold coset at hx
+        simp at hx
+        obtain ⟨ a, ha, ha2 ⟩ := hx
+        unfold left_mul_inj at ha2
+        dsimp at ha2
+        unfold left_mul at ha2
+        dsimp at ha2
+        have h_calc : G.mul r (G.mul (G.inv r) (G.mul q a)) = x := by
+            rw [← G.mul_assoc]
+            rw [G.mul_inv]
+            rw [G.one_mul]
+            exact ha2
+        let h := G.mul (G.inv r) (G.mul q a)
+        have h_in_H : h ∈ H.S := by
+            unfold h
+            rw [← G.mul_assoc]
+            exact H.mul_closed (G.mul (G.inv r) q) a hqr ha
+        unfold coset
+        simp
+        use h
+        refine ⟨ h_in_H, ?_ ⟩
+        unfold left_mul_inj
+        simp
+        unfold left_mul
+        simp
+        rw [h_calc]
     constructor
-    intro hx
-    unfold coset at hx
-    simp at hx
-    obtain ⟨ a, ha, ha2 ⟩ := hx
-    unfold left_mul_inj at ha2
-    dsimp at ha2
-    unfold left_mul at ha2
-    dsimp at ha2
-    have h_calc : G.mul g' (G.mul (G.inv g') (G.mul g a)) = x := by
-        rw [← G.mul_assoc]
-        rw [G.mul_inv]
-        rw [G.one_mul]
-        exact ha2
-    let h := G.mul (G.inv g') (G.mul g a)
-    have h_in_H : h ∈ H.S := by
-        unfold h
-        rw [← G.mul_assoc]
-        exact H.mul_closed (G.mul (G.inv g') g) a hyp ha
-    unfold coset
-    simp
-    use h
-    refine ⟨ h_in_H, ?_ ⟩
-    unfold left_mul_inj
-    simp
-    unfold left_mul
-    simp
-    rw [h_calc]
-    intro hx
+    apply h_subset g g' hyp
     have h_inv : G.mul (G.inv g) g' ∈ H.S := by
         have h_inv_in_H : G.inv (G.mul (G.inv g') g) ∈ H.S := by
             exact H.inv_closed  (G.mul (G.inv g') g) hyp
@@ -328,32 +329,7 @@ theorem cosets_eq_if (G : FinGroup α) (H : SubGroup G) (g g' : α) : (G.mul (G.
             rw [FinGroup.inv_inv]
         rw [h_eq_inv]
         exact h_inv_in_H
-    unfold coset at hx
-    simp at hx
-    obtain ⟨ a, ha, ha2 ⟩ := hx
-    unfold left_mul_inj at ha2
-    dsimp at ha2
-    unfold left_mul at ha2
-    dsimp at ha2
-    have h_calc : G.mul g (G.mul (G.inv g) (G.mul g' a)) = x := by
-        rw [← G.mul_assoc]
-        rw [G.mul_inv]
-        rw [G.one_mul]
-        exact ha2
-    let h := G.mul (G.inv g) (G.mul g' a)
-    have h_in_H : h ∈ H.S := by
-        unfold h
-        rw [← G.mul_assoc]
-        exact H.mul_closed (G.mul (G.inv g) g') a h_inv ha
-    unfold coset
-    simp
-    use h
-    refine ⟨ h_in_H, ?_ ⟩
-    unfold left_mul_inj
-    simp
-    unfold left_mul
-    simp
-    rw [h_calc]
+    apply h_subset g' g h_inv
 
 
 theorem lagrange {α : Type*}(G : FinGroup α) :
@@ -385,99 +361,59 @@ theorem lagrange {α : Type*}(G : FinGroup α) :
             dsimp [left_mul]
             rw [G.mul_one]
         disjoint := by
-            intro a ha b hb hba
+            intro a ha b hb hab
+            have h_disj : ∀ A ∈ cosets, ∀ B ∈ cosets, (A ≠ B) → (∀ a' ∈ A, a' ∉ B) := by
+                intro a ha b hb hab
+                intro x hx
+                unfold cosets at ha
+                unfold all_cosets at ha
+                simp at ha
+                obtain ⟨ ga, hga ⟩ := ha
+                unfold cosets at hb
+                unfold all_cosets at hb
+                simp at hb
+                obtain ⟨ gb, hgb ⟩ := hb
+                by_contra hxb
+                have a_eq_b : a = b := by
+                    rw [← hga, ← hgb]
+                    apply cosets_eq_if G H ga gb
+                    rw [← hga] at hx
+                    dsimp [coset] at hx
+                    rw [Finset.mem_map] at hx
+                    obtain ⟨ h, h_in_H, h_act_a ⟩ := hx
+                    dsimp [left_mul_inj] at h_act_a
+                    dsimp [left_mul] at h_act_a
+                    rw [← hgb] at hxb
+                    dsimp [coset] at hxb
+                    rw [Finset.mem_map] at hxb
+                    obtain ⟨ hb, hb_in_H, hb_act_b ⟩ := hxb
+                    dsimp [left_mul_inj] at hb_act_b
+                    dsimp [left_mul] at hb_act_b
+                    rw [← hb_act_b] at h_act_a
+                    have h_calc : G.mul (G.inv gb) (G.mul ga h) =
+                    G.mul (G.inv gb) (G.mul gb hb) := by rw [h_act_a]
+                    conv_rhs at h_calc =>
+                        rw [← G.mul_assoc]
+                        rw [G.inv_mul]
+                        rw [G.one_mul]
+                    conv_lhs at h_calc =>
+                        rw [← G.mul_assoc]
+                    have h_calc2 : G.mul (G.mul (G.mul (G.inv gb) ga) h) (G.inv h) = G.mul hb (G.inv h) := by
+                        rw [h_calc]
+                    conv_lhs at h_calc2 =>
+                        rw [G.mul_assoc]
+                        rw [G.mul_inv]
+                        rw [G.mul_one]
+                    rw [h_calc2]
+                    have h_inv_in_H : G.inv h ∈ H.S := by
+                        exact H.inv_closed h h_in_H
+                    exact H.mul_closed hb (G.inv h) hb_in_H h_inv_in_H
+                contradiction
             constructor
-            intro x hx
-            unfold cosets at ha
-            unfold all_cosets at ha
-            simp at ha
-            obtain ⟨ ga, hga ⟩ := ha
-            unfold cosets at hb
-            unfold all_cosets at hb
-            simp at hb
-            obtain ⟨ gb, hgb ⟩ := hb
-            by_contra hxb
-            have a_eq_b : a = b := by
-                rw [← hga, ← hgb]
-                apply cosets_eq_if G H ga gb
-                rw [← hga] at hx
-                dsimp [coset] at hx
-                rw [Finset.mem_map] at hx
-                obtain ⟨ h, h_in_H, h_act_a ⟩ := hx
-                dsimp [left_mul_inj] at h_act_a
-                dsimp [left_mul] at h_act_a
-                rw [← hgb] at hxb
-                dsimp [coset] at hxb
-                rw [Finset.mem_map] at hxb
-                obtain ⟨ hb, hb_in_H, hb_act_b ⟩ := hxb
-                dsimp [left_mul_inj] at hb_act_b
-                dsimp [left_mul] at hb_act_b
-                rw [← hb_act_b] at h_act_a
-                have h_calc : G.mul (G.inv gb) (G.mul ga h) =
-                G.mul (G.inv gb) (G.mul gb hb) := by rw [h_act_a]
-                conv_rhs at h_calc =>
-                    rw [← G.mul_assoc]
-                    rw [G.inv_mul]
-                    rw [G.one_mul]
-                conv_lhs at h_calc =>
-                    rw [← G.mul_assoc]
-                have h_calc2 : G.mul (G.mul (G.mul (G.inv gb) ga) h) (G.inv h) = G.mul hb (G.inv h) := by
-                    rw [h_calc]
-                conv_lhs at h_calc2 =>
-                    rw [G.mul_assoc]
-                    rw [G.mul_inv]
-                    rw [G.mul_one]
-                rw [h_calc2]
-                have h_inv_in_H : G.inv h ∈ H.S := by
-                    exact H.inv_closed h h_in_H
-                exact H.mul_closed hb (G.inv h) hb_in_H h_inv_in_H
-            contradiction
-            intro y hy
-            unfold cosets at hb
-            unfold all_cosets at hb
-            simp at hb
-            obtain ⟨ gb, hgb ⟩ := hb
-            unfold cosets at ha
-            unfold all_cosets at ha
-            simp at ha
-            obtain ⟨ ga, hga ⟩ := ha
-            by_contra hxa
-            have a_eq_b : a = b := by
-                rw [← hga, ← hgb]
-                apply cosets_eq_if G H ga gb
-                rw [← hgb] at hy
-                dsimp [coset] at hy
-                rw [Finset.mem_map] at hy
-                obtain ⟨ h, h_in_H, h_act_b ⟩ := hy
-                dsimp [left_mul_inj] at h_act_b
-                dsimp [left_mul] at h_act_b
-                rw [← hga] at hxa
-                dsimp [coset] at hxa
-                rw [Finset.mem_map] at hxa
-                obtain ⟨ hb, hb_in_H, hb_act_a ⟩ := hxa
-                dsimp [left_mul_inj] at hb_act_a
-                dsimp [left_mul] at hb_act_a
-                rw [← hb_act_a] at h_act_b
-
-                have h_calc : G.mul (G.inv gb) (G.mul gb h) =
-                G.mul (G.inv gb) (G.mul ga hb) := by rw [h_act_b]
-                conv_lhs at h_calc =>
-                    rw [← G.mul_assoc]
-                    rw [G.inv_mul]
-                    rw [G.one_mul]
-                conv_rhs at h_calc =>
-                    rw [← G.mul_assoc]
-                have h_calc2 : G.mul h (G.inv hb) = G.mul (G.mul (G.mul (G.inv gb) ga) hb) (G.inv hb) := by
-                    rw [h_calc]
-                conv_rhs at h_calc2 =>
-                    rw [G.mul_assoc]
-                    rw [G.mul_inv]
-                    rw [G.mul_one]
-                rw [← h_calc2]
-                have hb_inv_in_H : G.inv hb ∈ H.S := by
-                    exact H.inv_closed hb hb_in_H
-                exact H.mul_closed h (G.inv hb)  h_in_H hb_inv_in_H
-            contradiction
+            apply h_disj a ha b hb hab
+            have hba : b ≠ a := by
+                exact hab.symm
+            apply h_disj b hb a ha hba
     }
     have h : G.order = (partition.subsets.sum Finset.card) := by exact partition_card G partition
     have cosets_eq : partition.subsets.sum Finset.card = partition.subsets.sum (fun _ => H.S.card) := by
