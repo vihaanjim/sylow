@@ -551,12 +551,130 @@ theorem orbit_stab (G : FinGroup α)(A : FinGroupAction G β) :
     rw [<- Finset.card_image_of_injOn (coset_to_orbit_inj G A x)]
     rw [coset_to_orbit_image]
 
+theorem orbits_eq_if (G : FinGroup α)(A : FinGroupAction G β) : ∀ (a b : β), (∃ (x : β), x ∈ G.orbit A a ∧  x ∈ G.orbit A b) → (G.orbit A a) = (G.orbit A b) := by
+    intro a b hx
+    obtain ⟨ x, hx1, hx2 ⟩ := hx
+    unfold FinGroup.orbit
+    simp
+    ext y
+    simp only [Finset.mem_image]
+    constructor
+    intro h
+    obtain ⟨ g, hg1, hg2 ⟩ := h
+    unfold FinGroup.orbit at hx1
+    simp at hx1
+    obtain ⟨ p, hp ⟩ := hx1
+    unfold FinGroup.orbit at hx2
+    simp at hx2
+    obtain ⟨ q, hq ⟩ := hx2
+    use G.mul (G.mul g (G.inv p)) q
+    constructor
+    simp only [Finset.mem_univ]
+    have p_inv_act : A.map (G.inv p) x = a := by
+        have h_calc : A.map (G.inv p) (A.map p a) = A.map (G.inv p) x := by
+            rw [hp]
+        rw [← A.is_assoc] at h_calc
+        rw [G.inv_mul] at h_calc
+        rw [A.one_act] at h_calc
+        apply Eq.symm
+        exact h_calc
+    rw [A.is_assoc]
+    rw [hq]
+    rw [A.is_assoc]
+    rw [p_inv_act]
+    exact hg2
+    intro h
+    obtain ⟨ g, hg1, hg2 ⟩ := h
+    unfold FinGroup.orbit at hx1
+    simp at hx1
+    obtain ⟨ p, hp ⟩ := hx1
+    unfold FinGroup.orbit at hx2
+    simp at hx2
+    obtain ⟨ q, hq ⟩ := hx2
+    use G.mul (G.mul g (G.inv q)) p
+    constructor
+    simp only [Finset.mem_univ]
+    have q_inv_act : A.map (G.inv q) x = b := by
+        have h_calc : A.map (G.inv q) (A.map q b) = A.map (G.inv q) x := by
+            rw [hq]
+        rw [← A.is_assoc] at h_calc
+        rw [G.inv_mul] at h_calc
+        rw [A.one_act] at h_calc
+        apply Eq.symm
+        exact h_calc
+    rw [A.is_assoc]
+    rw [hp]
+    rw [A.is_assoc]
+    rw [q_inv_act]
+    exact hg2
+
+
 noncomputable def orbit_partition (G : FinGroup α)(A : FinGroupAction G β) : Partition β hβ :=
     let orbits := all_orbits G A
+    have _ : DecidableEq (Finset β) := Classical.decEq (Finset β)
     let partition := {
         subsets := orbits,
-        cover := sorry,
-        disjoint := sorry
+        cover := by
+            intro x
+            unfold orbits
+            unfold FinGroup.all_orbits
+            use G.orbit A x
+            constructor
+            simp only [Finset.mem_image]
+            use x
+            constructor
+            simp only [Finset.mem_univ]
+            rfl
+            unfold FinGroup.orbit
+            simp
+            use G.one
+            rw [A.one_act]
+        disjoint := by
+            intro a ha b hb hab
+            unfold disjoint
+            constructor
+            intro p hp
+            unfold orbits at ha
+            unfold FinGroup.all_orbits at ha
+            have _ : DecidableEq (β) := Classical.decEq (β)
+            simp only [Finset.mem_image] at ha
+            obtain ⟨ q, hq, hq2 ⟩ := ha
+            unfold orbits at hb
+            unfold FinGroup.all_orbits at hb
+            have _ : DecidableEq (β) := Classical.decEq (β)
+            simp only [Finset.mem_image] at hb
+            obtain ⟨ r, hr, hr2 ⟩ := hb
+            by_contra
+            have h_ex : ∃ (s : β), s ∈ (G.orbit A q) ∧ s ∈ (G.orbit A r) := by
+                rw [← hq2] at hp
+                rw [← hr2] at this
+                use p
+            have a_eq_b : a = b := by
+                rw [← hq2]
+                rw [← hr2]
+                apply orbits_eq_if G A q r h_ex
+            contradiction
+            intro p hp
+            unfold orbits at ha
+            unfold FinGroup.all_orbits at ha
+            have _ : DecidableEq (β) := Classical.decEq (β)
+            simp only [Finset.mem_image] at ha
+            obtain ⟨ q, hq, hq2 ⟩ := ha
+            unfold orbits at hb
+            unfold FinGroup.all_orbits at hb
+            have _ : DecidableEq (β) := Classical.decEq (β)
+            simp only [Finset.mem_image] at hb
+            obtain ⟨ r, hr, hr2 ⟩ := hb
+            by_contra
+            have h_ex : ∃ (s : β), s ∈ (G.orbit A q) ∧ s ∈ (G.orbit A r) := by
+                rw [← hq2] at this
+                rw [← hr2] at hp
+                use p
+            have a_eq_b : a = b := by
+                rw [← hq2]
+                rw [← hr2]
+                apply orbits_eq_if G A q r h_ex
+            contradiction
     }
     partition
 
