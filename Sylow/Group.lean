@@ -263,25 +263,18 @@ theorem disj_to_Mathlib (A B : Finset α) : disjoint A B → Disjoint A B := by
     intro ha
     exact hab.left x ha
 
-structure Partition (G : FinGroup α) where
+structure Partition (α : Type*)(hα : Fintype α) where
     subsets : Finset (Finset α)
     cover : ∀ (g : α), ∃ (s : Finset α), (s ∈ subsets) ∧ g ∈ s
     disjoint : ∀ a ∈ subsets, ∀ b ∈ subsets, (a ≠ b → disjoint a b)
 
-theorem partition_card (G : FinGroup α) : ∀ (P : Partition G), G.order = P.subsets.sum Finset.card := by
+theorem partition_card (α : Type*)(hα : Fintype α) : ∀ (P : Partition α hα), (Finset.univ : Finset α).card  = P.subsets.sum Finset.card := by
     intro P
     have _ : DecidableEq α := Classical.decEq α
-    have _ : Fintype α := G.finite
-    unfold FinGroup.order
-    have h_cover_union : G.univ = P.subsets.biUnion (fun s => s) := by
+    have h_cover_union : Finset.univ = P.subsets.biUnion (fun s => s) := by
         ext g
-        rw [Finset.mem_biUnion]
-        constructor
-        intro g'
+        simp only [Finset.mem_univ, Finset.mem_biUnion, true_iff]
         exact P.cover g
-        intro ha
-        unfold FinGroup.univ
-        exact @Finset.mem_univ α G.finite g
     rw [h_cover_union]
     rw [Finset.card_biUnion]
     intro a ha b hb hab
@@ -337,7 +330,7 @@ theorem lagrange {α : Type*}(G : FinGroup α) :
     intro H
     have hα : DecidableEq α := Classical.decEq α
     let cosets := all_cosets G H
-    let partition : Partition G := {
+    let partition : Partition α G.finite := {
         subsets := cosets,
         cover := by
             have _ : Fintype α := G.finite
@@ -414,7 +407,10 @@ theorem lagrange {α : Type*}(G : FinGroup α) :
                 exact hab.symm
             apply h_disj b hb a ha hba
     }
-    have h : G.order = (partition.subsets.sum Finset.card) := by exact partition_card G partition
+    have h : G.order = (partition.subsets.sum Finset.card) := by
+        unfold FinGroup.order
+        unfold FinGroup.univ
+        exact partition_card α G.finite partition
     have cosets_eq : partition.subsets.sum Finset.card = partition.subsets.sum (fun _ => H.S.card) := by
         have hc : ∀ x ∈ partition.subsets, Finset.card x = H.S.card := by
             intro x hx
