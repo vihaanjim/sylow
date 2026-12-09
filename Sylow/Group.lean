@@ -118,6 +118,13 @@ noncomputable def orbit (G : FinGroup α)(A : FinGroupAction G β) (x : β) : Fi
     have : DecidableEq β := Classical.decEq β
     Finset.image (fun g => A.map g x) Finset.univ
 
+noncomputable def all_orbits (G : FinGroup α)(A : FinGroupAction G β) : Finset (Finset β) :=
+    haveI _ := A.finite
+    haveI _ := G.finite
+    haveI _ :  DecidableEq (Finset α) := Classical.decEq (Finset α)
+    haveI _ :  DecidableEq (Finset β) := Classical.decEq (Finset β)
+    Finset.image (fun x => G.orbit A x) Finset.univ
+
 noncomputable def stab (G : FinGroup α)(A : FinGroupAction G β)(x : β) : SubGroup G :=
     haveI ha : Fintype α := G.finite
     have hb : DecidableEq β := Classical.decEq β
@@ -528,6 +535,15 @@ theorem orbit_stab (G : FinGroup α)(A : FinGroupAction G β) :
     have hβ : DecidableEq β := Classical.decEq β
     rw [<- Finset.card_image_of_injOn (coset_to_orbit_inj G A x)]
     rw [coset_to_orbit_image]
+
+noncomputable def orbit_partition (G : FinGroup α)(A : FinGroupAction G β) : Partition β hβ :=
+    let orbits := all_orbits G A
+    let partition := {
+        subsets := orbits,
+        cover := sorry,
+        disjoint := sorry
+    }
+    partition
 
 theorem lemma_1 {n p k m : ℕ} {α : Type*}
 (G : FinGroup α)(hn : n = p^k*m)(hp : Prime p)(hpm : ¬ Divides p m) :
