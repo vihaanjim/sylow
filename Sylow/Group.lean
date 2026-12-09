@@ -584,7 +584,21 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
               _ = Q.p ^ Q.k * Q.m := by rw [Q.hsize]
               _ = Q.n * Q.m := by unfold SylowSize.n; rfl
     have hΩ : ¬ (Q.p | Ω.card) := by rw [hΩm]; exact Q.hmax
-    
+    let β := {x : α // x ∈ H.S}
+    let HG : FinGroup β := {
+        finite := by apply Fintype.subtype (s := H.S); simp
+        mul := fun h1 h2 => ⟨G.mul h1 h2, by apply H.mul_closed; simp; simp⟩
+        one := ⟨G.one, H.one_member⟩
+        inv := fun h => ⟨G.inv h, by apply H.inv_closed; simp⟩
+        mul_assoc := by simp [G.mul_assoc]
+        mul_one := by simp [G.mul_one]
+        one_mul := by simp [G.one_mul]
+        mul_inv := by simp [G.mul_inv]
+        inv_mul := by simp [G.inv_mul]
+    }
+    have one_compat : ↑HG.one = G.one := by dsimp
+    have mul_compat : ∀ (h1 h2 : β), ↑(HG.mul h1 h2) = G.mul ↑h1 ↑h2 := by intro h1 h2; dsimp [mul]
+    have inv_compat : ∀ (h : β), ↑(HG.inv h) = G.inv ↑h := by intro h; dsimp [inv]
     sorry
 
 theorem sylow_3(G : FinGroup α)(Q : SylowSize G)(S : Finset (Finset α)) :
