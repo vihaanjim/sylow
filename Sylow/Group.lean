@@ -510,8 +510,23 @@ Finset.image (G.coset_to_orbit A x) (G.all_cosets (G.stab A x)) = G.orbit A x :=
         obtain ⟨_, hg'⟩ := hg'
         have hin : A.map (G.mul (G.inv g) g') x = x := by
             apply Finset.ext_iff.mp at hg'
-            simp [coset, left_mul_inj, left_mul, stab] at hg'
-            sorry
+            have hg'Mem : g' ∈ G.coset.map g' (G.stab A x).S := by
+                simp [coset]
+                refine ⟨G.one, ?_⟩
+                constructor
+                · exact (G.stab A x).one_member
+                · simp [left_mul_inj, left_mul, G.mul_one]
+            apply (hg' g').mp at hg'Mem
+            simp [coset] at hg'Mem
+            obtain ⟨b, ⟨hb, hgg'⟩⟩ := hg'Mem
+            simp [left_mul_inj, left_mul] at hgg'
+            simp [stab] at hb
+            calc
+                A.map (G.mul (G.inv g) g') x = A.map (G.mul (G.inv g) (G.mul g b)) x := by rw [<- hgg']
+                _ = A.map (G.mul (G.mul (G.inv g) g) b) x := by rw [G.mul_assoc]
+                _ = A.map (G.mul G.one b) x := by rw [G.inv_mul]
+                _ = A.map b x := by rw [G.one_mul]
+                _ = x := by rw [hb]
         -- ⊢ A.map g' x = a
         calc
             A.map g' x = A.map (G.mul G.one g') x := by rw [G.one_mul]
@@ -533,23 +548,20 @@ theorem orbit_stab (G : FinGroup α)(A : FinGroupAction G β) :
     rw [<- Finset.card_image_of_injOn (coset_to_orbit_inj G A x)]
     rw [coset_to_orbit_image]
 
-theorem lemma_1 {n p k m : ℕ} {α : Type*}
+lemma lemma_1 {n p k m : ℕ}{α : Type*}
 (G : FinGroup α)(hn : n = p^k*m)(hp : Prime p)(hpm : ¬ Divides p m) :
 True := by
     sorry
 
-theorem sylow_1
-(G : FinGroup α) (Q : SylowSize G) :
-   ∃ (H : SubGroup G), H.S.card = Q.n := by
-   sorry
+theorem sylow_1(G : FinGroup α)(Q : SylowSize G) :
+∃ (H : SubGroup G), H.S.card = Q.n := by
+    sorry
 
-theorem sylow_2
-(G : FinGroup α) (H K : SubGroup G) (Q : SylowSize G) :
+theorem sylow_2(G : FinGroup α)(H K : SubGroup G)(Q : SylowSize G) :
 H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S → G.conj.map g h ∈ K.S := by
     sorry
 
-theorem sylow_3
-(G : FinGroup α) (Q : SylowSize G) (S : Finset (Finset α)) :
+theorem sylow_3(G : FinGroup α)(Q : SylowSize G)(S : Finset (Finset α)) :
 (∀ (H : SubGroup G), H.S ∈ S ↔ H.order = Q.n) → (S.card | Q.m) ∧ ∃ (a : Nat), S.card = Q.p*a + 1 := by
     sorry
 
