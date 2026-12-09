@@ -99,7 +99,8 @@ structure SylowSize (G : FinGroup α) where
     m : Nat
     hpp : Prime p
     hsize : G.order = p^k * m
-    hmax : ¬ (p^(k+1) | G.order)
+    hmax : ¬ (p | m)
+    hnz : 0 < p^k 
 
 namespace SylowSize
 def n {G : FinGroup α} (Q : SylowSize G) : Nat := Q.p ^ Q.k
@@ -571,6 +572,19 @@ theorem sylow_1(G : FinGroup α)(Q : SylowSize G) :
 
 theorem sylow_2(G : FinGroup α)(H K : SubGroup G)(Q : SylowSize G) :
 H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S → G.conj.map g h ∈ K.S := by
+    intro hHK hHQ
+    let Ω := G.all_cosets K
+    have hΩm : Ω.card = Q.m := by
+        apply Nat.mul_left_cancel (n := Q.n)
+        · unfold SylowSize.n; exact Q.hnz
+        · calc
+              Q.n * Ω.card = K.order * Ω.card := by rw [<- hHK, hHQ]
+              _ = K.order * (index G K) := by simp [Ω, index]
+              _ = G.order := by rw [lagrange]
+              _ = Q.p ^ Q.k * Q.m := by rw [Q.hsize]
+              _ = Q.n * Q.m := by unfold SylowSize.n; rfl
+    have hΩ : ¬ (Q.p | Ω.card) := by rw [hΩm]; exact Q.hmax
+    
     sorry
 
 theorem sylow_3(G : FinGroup α)(Q : SylowSize G)(S : Finset (Finset α)) :
