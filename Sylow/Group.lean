@@ -363,8 +363,7 @@ theorem lagrange {α : Type*}(G : FinGroup α) :
         disjoint := by
             intro a ha b hb hab
             have h_disj : ∀ A ∈ cosets, ∀ B ∈ cosets, (A ≠ B) → (∀ a' ∈ A, a' ∉ B) := by
-                intro a ha b hb hab
-                intro x hx
+                intro a ha b hb hab x hx
                 unfold cosets at ha
                 unfold all_cosets at ha
                 simp at ha
@@ -452,7 +451,40 @@ noncomputable def coset_to_orbit (G : FinGroup α)(A : FinGroupAction G β)(x : 
 
 lemma coset_to_orbit_inj (G : FinGroup α)(A : FinGroupAction G β)(x : β) :
 Set.InjOn (coset_to_orbit G A x) (↑(G.all_cosets (G.stab A x)) : Set (Finset α)) := by
-    sorry
+    intro a ha b hb hab
+    unfold coset_to_orbit at hab
+    simp at hab
+    simp at ha
+    simp at hb
+    rw [dite_eq_left ha, dite_eq_left hb] at hab
+    have hga : ∃ g ∈ G.univ, G.coset.map g (G.stab A x).S = a := by
+        unfold all_cosets at ha
+        apply (@Finset.mem_image _ _ (Classical.decEq (Finset α)) _ _ _).mp
+        unfold univ
+        exact ha
+    have hgb : ∃ g ∈ G.univ, G.coset.map g (G.stab A x).S = b := by
+        unfold all_cosets at hb
+        apply (@Finset.mem_image _ _ (Classical.decEq (Finset α)) _ _ _).mp
+        unfold univ
+        exact hb
+    set ga := Classical.choose hga
+    have ⟨hga_mem, hga_coset⟩ := Classical.choose_spec hga
+    set gb := Classical.choose hgb
+    have ⟨hgb_mem, hgb_coset⟩ := Classical.choose_spec hgb
+    change A.map ga x = A.map gb x at hab
+    rw [← hga_coset, ← hgb_coset]
+    apply cosets_eq_if
+    have h : A.map (G.inv gb) (A.map ga x) = A.map (G.inv gb) (A.map gb x) := by
+        rw [hab]
+    rw [← A.is_assoc] at h
+    conv_rhs at h =>
+        rw [← A.is_assoc]
+    rw [G.inv_mul] at h
+    rw [A.one_act] at h
+    unfold FinGroup.stab
+    simp
+    exact h
+
 
 lemma coset_to_orbit_image (G : FinGroup α)(A : FinGroupAction G β)(x : β)[DecidableEq β] :
 Finset.image (G.coset_to_orbit A x) (G.all_cosets (G.stab A x)) = G.orbit A x := by
