@@ -100,7 +100,7 @@ structure SylowSize (G : FinGroup α) where
     hpp : Prime p
     hsize : G.order = p^k * m
     hmax : ¬ (p | m)
-    hnz : 0 < p^k 
+    hnz : 0 < p^k
 
 namespace SylowSize
 def n {G : FinGroup α} (Q : SylowSize G) : Nat := Q.p ^ Q.k
