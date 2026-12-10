@@ -757,13 +757,61 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
     intro h hMem
     simp [conj]
     have hgh : G.mul h g ∈ co := by
-        dsimp [Ω] at hCo
+        have hH : ∀ (h : H.S), A.map h ⟨ co, hCo ⟩  = co := by
+            intro h
+            unfold P at hSing'
+            unfold orbit_partition at hSing'
+            simp at hSing'
+            unfold all_orbits at hSing'
+            simp only [Finset.mem_image] at hSing'
+            obtain ⟨ a, ha ⟩ := hSing'
+            unfold FinGroup.orbit at ha
+            simp at ha
+            let : DecidableEq ω := Classical.decEq ω
+            have ha_mem : a ∈ Finset.image (fun g => A.map g a) Finset.univ := by
+                simp only [Finset.mem_image]
+                use ⟨ G.one, H.one_member ⟩
+                constructor
+                simp only [Finset.mem_univ]
+                rw [A.one_act]
+            have ha_mem' : a ∈ ({⟨co, hCo⟩} : Finset ω) := by
+                rw [← ha]
+                exact ha_mem
+            have ha_eq : a = (⟨co, hCo⟩ : ω) := by
+                exact Finset.mem_singleton.mp ha_mem'
+            rw [← ha_eq]
+            have h_ha_mem : ↑(A.map h a) ∈ Finset.image (fun g => A.map g a) Finset.univ := by
+                simp only [Finset.mem_image]
+                use h
+                constructor
+                exact Finset.mem_univ h
+                rfl
+
+            have h_ha_mem' : A.map h a ∈ ({⟨co, hCo⟩} : Finset ω) := by
+                rw [← ha]
+                exact h_ha_mem
+            have ha_eq : A.map h a = (⟨co, hCo⟩ : ω) := by
+                exact Finset.mem_singleton.mp h_ha_mem'
+            have ha_val := congrArg Subtype.val ha_eq
+            exact ha_val
+        have hh := hH ⟨ h, hMem ⟩
+        dsimp [A] at hh
+        rw [← hCo'] at hh
+        rw [← G.coset.is_assoc] at hh
+        have h_subset :  G.coset.map (G.mul h g) K.S ⊆ G.coset.map g K.S := Finset.subset_of_eq hh
         rw [← hCo']
-        dsimp [FinGroup.coset]
-        dsimp [FinGroup.left_mul_inj]
+        apply h_subset
+        unfold FinGroup.coset
         simp
-        dsimp [FinGroup.left_mul]
-        sorry
+        use G.one
+        constructor
+        exact K.one_member
+        unfold FinGroup.left_mul_inj
+        simp
+        unfold FinGroup.left_mul
+        simp
+        rw [G.mul_one]
+
 
     rewrite [<- hCo'] at hgh
     simp [coset, left_mul_inj, left_mul] at hgh
