@@ -723,13 +723,33 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
     have hω : Fintype ω := by apply Fintype.subtype (s := Ω); simp
     let A : FinGroupAction HG ω := {
         finite := hω
-        map := fun h gK => ⟨G.coset.map ↑h ↑gK, by sorry⟩
-        one_act := sorry
-        is_assoc := sorry
+        map := fun h gK => ⟨G.coset.map ↑h ↑gK, by
+                                                dsimp [Ω]
+                                                unfold FinGroup.all_cosets
+                                                simp
+                                                have hgK : ↑gK ∈ Ω := gK.2
+                                                dsimp [Ω] at hgK
+                                                unfold FinGroup.all_cosets at hgK
+                                                simp [Finset.mem_image] at hgK
+                                                obtain ⟨ g, hg ⟩ := hgK
+                                                rw [← hg]
+                                                use G.mul ↑h g
+                                                rw [G.coset.is_assoc]
+                                                  ⟩
+        one_act := by
+            intro x
+            apply Subtype.ext
+            simp
+            rw [G.coset.one_act]
+        is_assoc := by
+            intro a b x
+            apply Subtype.ext
+            simp
+            rw [G.coset.is_assoc]
     }
     let P := orbit_partition HG A (hβ := hω)
     have hSing : ∃ (x : ω), ({x} : Finset ω) ∈ P.subsets := by
-        sorry
+            sorry
     obtain ⟨⟨co, hCo⟩, hSing'⟩ := hSing
     simp [Ω, all_cosets] at hCo
     obtain ⟨g, hCo'⟩ := hCo
@@ -737,7 +757,14 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
     intro h hMem
     simp [conj]
     have hgh : G.mul h g ∈ co := by
+        dsimp [Ω] at hCo
+        rw [← hCo']
+        dsimp [FinGroup.coset]
+        dsimp [FinGroup.left_mul_inj]
+        simp
+        dsimp [FinGroup.left_mul]
         sorry
+
     rewrite [<- hCo'] at hgh
     simp [coset, left_mul_inj, left_mul] at hgh
     obtain ⟨g', ⟨hg'k, hg'h⟩⟩ := hgh
