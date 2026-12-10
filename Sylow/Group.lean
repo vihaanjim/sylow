@@ -100,7 +100,7 @@ structure SylowSize (G : FinGroup α) where
     hpp : Prime p
     hsize : G.order = p^k * m
     hmax : ¬ (p | m)
-    hnz : 0 < p^k 
+    hnz : 0 < p^k
 
 namespace SylowSize
 def n {G : FinGroup α} (Q : SylowSize G) : Nat := Q.p ^ Q.k
@@ -717,6 +717,19 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
     have one_compat : ↑HG.one = G.one := by dsimp
     have mul_compat : ∀ (h1 h2 : β), ↑(HG.mul h1 h2) = G.mul ↑h1 ↑h2 := by intro h1 h2; dsimp [mul]
     have inv_compat : ∀ (h : β), ↑(HG.inv h) = G.inv ↑h := by intro h; dsimp [inv]
+    let T := {x : Finset α // x ∈ Ω}
+    have hT : Fintype T := sorry
+    let A : FinGroupAction HG T := sorry
+    let partition : Partition T hT := orbit_partition HG A
+    have h_orb_len_one : ∃ s ∈ partition.subsets, s.card = 1 := by sorry
+    obtain ⟨ s, hs1, hs2 ⟩ := h_orb_len_one
+    dsimp [partition] at hs1
+    dsimp [FinGroup.orbit_partition] at hs1
+    dsimp [FinGroup.all_orbits] at hs1
+    simp [Finset.mem_image] at hs1
+    obtain ⟨ a, ha ⟩ := hs1
+    dsimp [FinGroup.orbit] at ha
+
     sorry
 
 theorem sylow_3(G : FinGroup α)(Q : SylowSize G)(S : Finset (Finset α)) :
