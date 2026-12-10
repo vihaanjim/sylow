@@ -702,8 +702,9 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
               _ = Q.p ^ Q.k * Q.m := by rw [Q.hsize]
               _ = Q.n * Q.m := by unfold SylowSize.n; rfl
     have hΩ : ¬ (Q.p | Ω.card) := by rw [hΩm]; exact Q.hmax
-    let β := {x : α // x ∈ H.S}
-    let HG : FinGroup β := {
+    let α' := {x : α // x ∈ H.S}
+    -- lift H to a group in the natural way
+    let HG : FinGroup α' := {
         finite := by apply Fintype.subtype (s := H.S); simp
         mul := fun h1 h2 => ⟨G.mul h1 h2, by apply H.mul_closed; simp; simp⟩
         one := ⟨G.one, H.one_member⟩
@@ -715,9 +716,41 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
         inv_mul := by simp [G.inv_mul]
     }
     have one_compat : ↑HG.one = G.one := by dsimp
-    have mul_compat : ∀ (h1 h2 : β), ↑(HG.mul h1 h2) = G.mul ↑h1 ↑h2 := by intro h1 h2; dsimp [mul]
-    have inv_compat : ∀ (h : β), ↑(HG.inv h) = G.inv ↑h := by intro h; dsimp [inv]
-    sorry
+    have mul_compat : ∀ (h1 h2 : α'), ↑(HG.mul h1 h2) = G.mul ↑h1 ↑h2 := by intro h1 h2; dsimp [mul]
+    have inv_compat : ∀ (h : α'), ↑(HG.inv h) = G.inv ↑h := by intro h; dsimp [inv]
+    -- define left multiplication by HG on Ω
+    let ω := {x : Finset α // x ∈ Ω}
+    have hω : Fintype ω := by apply Fintype.subtype (s := Ω); simp
+    let A : FinGroupAction HG ω := {
+        finite := hω
+        map := fun h gK => ⟨G.coset.map ↑h ↑gK, by sorry⟩
+        one_act := sorry
+        is_assoc := sorry
+    }
+    let P := orbit_partition HG A (hβ := hω)
+    have hSing : ∃ (x : ω), ({x} : Finset ω) ∈ P.subsets := by
+        sorry
+    obtain ⟨⟨co, hCo⟩, hSing'⟩ := hSing
+    simp [Ω, all_cosets] at hCo
+    obtain ⟨g, hCo'⟩ := hCo
+    refine ⟨G.inv g, ?_⟩
+    intro h hMem
+    simp [conj]
+    have hgh : G.mul h g ∈ co := by
+        sorry
+    rewrite [<- hCo'] at hgh
+    simp [coset, left_mul_inj, left_mul] at hgh
+    obtain ⟨g', ⟨hg'k, hg'h⟩⟩ := hgh
+    -- ⊢ G.mul (G.mul (G.inv g) h) (G.inv (G.inv g)) ∈ K.S
+    have hFinal : G.mul (G.mul (G.inv g) h) (G.inv (G.inv g)) = g' := by calc
+        G.mul (G.mul (G.inv g) h) (G.inv (G.inv g)) = G.mul (G.mul (G.inv g) h) g := by rw [inv_inv]
+        _ = G.mul (G.inv g) (G.mul h g) := by rw [mul_assoc]
+        _ = G.mul (G.inv g) (G.mul g g') := by rw [<- hg'h]
+        _ = G.mul (G.mul (G.inv g) g) g' := by rw [<- mul_assoc]
+        _ = G.mul G.one g' := by rw [inv_mul]
+        _ = g' := by rw [one_mul]
+    rewrite [hFinal]
+    exact hg'k
 
 theorem sylow_3(G : FinGroup α)(Q : SylowSize G)(S : Finset (Finset α)) :
 (∀ (H : SubGroup G), H.S ∈ S ↔ H.order = Q.n) → (S.card | Q.m) ∧ ∃ (a : Nat), S.card = Q.p*a + 1 := by
