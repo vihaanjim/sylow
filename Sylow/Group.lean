@@ -752,7 +752,10 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
             have orb_div_pk : ∀ p ∈ P.subsets, p.card | HG.order := by sorry
             have orb_one_or_div_p : ∀ p ∈ P.subsets, p.card = 1 ∨ (Q.p | p.card) := by sorry
             have omega_card := partition_card ω hω P
-            sorry
+            by_contra hc
+            have orb_div_p : ∀ p ∈ P.subsets, Q.p | p.card := by sorry
+            have p_div_omega : Q.p | Ω.card := by sorry
+            contradiction
     obtain ⟨⟨co, hCo⟩, hSing'⟩ := hSing
     simp [Ω, all_cosets] at hCo
     obtain ⟨g, hCo'⟩ := hCo
