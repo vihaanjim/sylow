@@ -749,7 +749,18 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
     }
     let P := orbit_partition HG A (hβ := hω)
     have hSing : ∃ (x : ω), ({x} : Finset ω) ∈ P.subsets := by
-            have orb_div_pk : ∀ p ∈ P.subsets, p.card | HG.order := by sorry
+            have orb_div_pk : ∀ p ∈ P.subsets, p.card | HG.order := by
+                intro p hp
+                unfold P at hp
+                unfold orbit_partition at hp
+                simp at hp
+                unfold all_orbits at hp
+                simp only [Finset.mem_image] at hp
+                obtain ⟨ a, ha1, ha2 ⟩ := hp
+                rw [← ha2]
+                use (HG.stab A a).order
+                rw [mul_comm]
+                exact orbit_stab HG A a
             have orb_one_or_div_p : ∀ p ∈ P.subsets, p.card = 1 ∨ (Q.p | p.card) := by sorry
             have omega_card := partition_card ω hω P
             by_contra hc
