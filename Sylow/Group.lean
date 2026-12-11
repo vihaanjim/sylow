@@ -749,6 +749,9 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
     }
     let P := orbit_partition HG A (hβ := hω)
     have hSing : ∃ (x : ω), ({x} : Finset ω) ∈ P.subsets := by
+            have orb_div_pk : ∀ p ∈ P.subsets, p.card | HG.order := by sorry
+            have orb_one_or_div_p : ∀ p ∈ P.subsets, p.card = 1 ∨ (Q.p | p.card) := by sorry
+            have omega_card := partition_card ω hω P
             sorry
     obtain ⟨⟨co, hCo⟩, hSing'⟩ := hSing
     simp [Ω, all_cosets] at hCo
