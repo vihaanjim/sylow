@@ -1,4 +1,5 @@
 import Mathlib.Data.Fintype.Basic
+import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -718,6 +719,12 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
     have one_compat : ↑HG.one = G.one := by dsimp
     have mul_compat : ∀ (h1 h2 : α'), ↑(HG.mul h1 h2) = G.mul ↑h1 ↑h2 := by intro h1 h2; dsimp [mul]
     have inv_compat : ∀ (h : α'), ↑(HG.inv h) = G.inv ↑h := by intro h; dsimp [inv]
+    have hHGOrd : HG.order = Q.n := by
+        dsimp [order, univ, Finset.univ]
+        calc
+            (Fintype.elems (α := α')).card = Fintype.card α' := rfl
+            _ = H.S.card := by simp [α']
+            _ = Q.n := hHQ
     -- define left multiplication by HG on Ω
     let ω := {x : Finset α // x ∈ Ω}
     have hω : Fintype ω := by apply Fintype.subtype (s := Ω); simp
@@ -749,7 +756,7 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
     }
     let P := orbit_partition HG A (hβ := hω)
     have hSing : ∃ (x : ω), ({x} : Finset ω) ∈ P.subsets := by
-            have orb_div_pk : ∀ p ∈ P.subsets, p.card | HG.order := by
+            have orb_div_pk : ∀ p ∈ P.subsets, p.card | Q.n := by
                 intro p hp
                 unfold P at hp
                 unfold orbit_partition at hp
@@ -760,6 +767,7 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
                 rw [← ha2]
                 use (HG.stab A a).order
                 rw [mul_comm]
+                rw [<- hHGOrd]
                 exact orbit_stab HG A a
             have orb_one_or_div_p : ∀ p ∈ P.subsets, p.card = 1 ∨ (Q.p | p.card) := by sorry
             have omega_card := partition_card ω hω P
