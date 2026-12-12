@@ -770,10 +770,30 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
                 rw [<- hHGOrd]
                 exact orbit_stab HG A a
             have orb_one_or_div_p : ∀ p ∈ P.subsets, p.card = 1 ∨ (Q.p | p.card) := by sorry
-            have omega_card := partition_card ω hω P
+            have omega_card : P.subsets.sum Finset.card = Ω.card := by
+                rewrite [<- partition_card ω hω P]
+                calc
+                    _ = Fintype.card ω := rfl
+                    _ = Ω.card := by simp [ω]
             by_contra hc
             have orb_div_p : ∀ p ∈ P.subsets, Q.p | p.card := by sorry
-            have p_div_omega : Q.p | Ω.card := by sorry
+            have p_div_omega : Q.p | Ω.card := by
+                rewrite [<- omega_card]
+                -- ⊢ Q.p | P.subsets.sum Finset.card
+                apply (Finset.sum_induction Finset.card (fun n => Q.p | n) ?_ ?_ ?_)
+                · -- ⊢ ∀ (a b : ℕ), (Q.p | a) → (Q.p | b) → (Q.p | a + b)
+                  unfold Divides
+                  intro a b ha hb
+                  obtain ⟨k1, ha⟩ := ha
+                  obtain ⟨k2, hb⟩ := hb
+                  refine ⟨k1 + k2, ?_⟩
+                  rewrite [ha, hb]
+                  rw [Nat.right_distrib]
+                · -- ⊢ Q.p | 0
+                  unfold Divides
+                  refine ⟨0, ?_⟩
+                  rw [Nat.zero_mul]
+                · exact orb_div_p
             contradiction
     obtain ⟨⟨co, hCo⟩, hSing'⟩ := hSing
     simp [Ω, all_cosets] at hCo
