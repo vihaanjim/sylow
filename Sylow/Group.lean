@@ -4,6 +4,7 @@ import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Ring.Basic
+import Mathlib.Data.Nat.Prime.Basic
 
 structure FinGroup (α : Type*) where
     finite : Fintype α
@@ -89,7 +90,7 @@ def Divides (a b : Nat) : Prop := ∃ (k : Nat), b = k * a
 
 infixl:10 " | " => Divides
 
-def Prime (p : Nat) : Prop := ∀ (a : Nat), Divides a p → (a = 1) ∨ (a = p)
+def prime (p : Nat) : Prop := 2 ≤ p ∧ ∀ (a : Nat), Divides a p → (a = 1) ∨ (a = p)
 
 def Coprime (a b : Nat) : Prop :=
 ¬ ∃ (c : Nat), (c ≠ 1) ∧ (Divides c a) ∧ (Divides c b)
@@ -98,7 +99,7 @@ structure SylowSize (G : FinGroup α) where
     p : Nat
     k : Nat
     m : Nat
-    hpp : Prime p
+    hpp : prime p
     hsize : G.order = p^k * m
     hmax : ¬ (p | m)
     hnz : 0 < p^k
@@ -681,7 +682,7 @@ noncomputable def orbit_partition (G : FinGroup α)(A : FinGroupAction G β) : P
     partition
 
 theorem lemma_1 {n p k m : ℕ} {α : Type*}
-(G : FinGroup α)(hn : n = p^k*m)(hp : Prime p)(hpm : ¬ Divides p m) :
+(G : FinGroup α)(hn : n = p^k*m)(hp : prime p)(hpm : ¬ Divides p m) :
 True := by
     sorry
 
@@ -769,7 +770,45 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
                 rw [mul_comm]
                 rw [<- hHGOrd]
                 exact orbit_stab HG A a
-            have orb_one_or_div_p : ∀ p ∈ P.subsets, p.card = 1 ∨ (Q.p | p.card) := by sorry
+            have orb_one_or_div_p : ∀ p ∈ P.subsets, p.card = 1 ∨ (Q.p | p.card) := by
+                intro p hp
+                have h_div := orb_div_pk p hp
+                simp [SylowSize.n] at h_div
+                rw [or_iff_not_imp_left]
+                intro h_neq_one
+                have hp_prime : Nat.Prime Q.p := by
+                    rw [Nat.prime_def_lt]
+                    constructor
+                    exact Q.hpp.1
+                    intro m hm1 hm2
+                    have hm_div : m | Q.p := by
+                        unfold Divides
+                        obtain ⟨ k, hk ⟩ := hm2
+                        use k
+                        rw [mul_comm]
+                        exact hk
+                    have m_neq_p : m ≠ Q.p := by omega
+                    exact (Q.hpp.2 m hm_div).resolve_right m_neq_p
+                have h_div' : p.card ∣ Q.p ^ Q.k := by
+                    obtain ⟨ k, hk ⟩ := h_div
+                    use k
+                    rw [mul_comm]
+                    exact hk
+                have h_p_pow : ∃ i ≤ Q.k, p.card = Q.p ^ i := by
+                    exact (Nat.dvd_prime_pow hp_prime).mp h_div'
+                obtain ⟨ i, hi1, hi2 ⟩ := h_p_pow
+                have i_neq_0 : i ≠ 0 := by
+                    by_contra i_eq_zero
+                    rw [i_eq_zero] at hi2
+                    rw [Nat.pow_zero] at hi2
+                    contradiction
+                unfold Divides
+                use Q.p ^ (i - 1)
+                rw [hi2]
+                rw [mul_comm]
+                rw [← Nat.pow_succ']
+                have h : (i - 1).succ = i := by omega
+                rw [h]
             have omega_card := partition_card ω hω P
             by_contra hc
             have orb_div_p : ∀ p ∈ P.subsets, Q.p | p.card := by sorry
