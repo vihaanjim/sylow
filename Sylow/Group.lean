@@ -776,7 +776,18 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
                     _ = Fintype.card ω := rfl
                     _ = Ω.card := by simp [ω]
             by_contra hc
-            have orb_div_p : ∀ p ∈ P.subsets, Q.p | p.card := by sorry
+            have orb_div_p : ∀ p ∈ P.subsets, Q.p | p.card := by
+                intro p hp
+                apply Or.elim (orb_one_or_div_p p hp) ?_ ?_
+                · intro h
+                  apply Finset.card_eq_one.mp at h
+                  obtain ⟨a, h⟩ := h
+                  have hcontra : ∃ x, {x} ∈ P.subsets := by
+                      refine ⟨a, ?_⟩
+                      rewrite [<- h]
+                      exact hp
+                  contradiction                  
+                · intro h; exact h
             have p_div_omega : Q.p | Ω.card := by
                 rewrite [<- omega_card]
                 -- ⊢ Q.p | P.subsets.sum Finset.card
