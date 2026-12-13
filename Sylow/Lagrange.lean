@@ -68,13 +68,9 @@ theorem cosets_eq_if (G : FinGroup α) (H : SubGroup G) (g g' : α) : (G.mul (G.
         exact h_inv_in_H
     apply h_subset g' g h_inv
 
-
-theorem lagrange {α : Type*}(G : FinGroup α) :
-∀ (H : SubGroup G),  G.order = H.order * (index G H) := by
-    intro H
-    have hα : DecidableEq α := Classical.decEq α
+noncomputable def coset_partition {α : Type*}(G : FinGroup α)(H : SubGroup G) : Partition α G.finite :=
     let cosets := all_cosets G H
-    let partition : Partition α G.finite := {
+    {
         subsets := cosets,
         cover := by
             have _ : Fintype α := G.finite
@@ -151,6 +147,13 @@ theorem lagrange {α : Type*}(G : FinGroup α) :
                 exact hab.symm
             apply h_disj b hb a ha hba
     }
+
+theorem lagrange {α : Type*}(G : FinGroup α) :
+∀ (H : SubGroup G),  G.order = H.order * (index G H) := by
+    intro H
+    have hα : DecidableEq α := Classical.decEq α
+    let cosets := all_cosets G H
+    let partition : Partition α G.finite := coset_partition G H
     have h : G.order = (partition.subsets.sum Finset.card) := by
         unfold FinGroup.order
         unfold FinGroup.univ
@@ -158,8 +161,7 @@ theorem lagrange {α : Type*}(G : FinGroup α) :
     have cosets_eq : partition.subsets.sum Finset.card = partition.subsets.sum (fun _ => H.S.card) := by
         have hc : ∀ x ∈ partition.subsets, Finset.card x = H.S.card := by
             intro x hx
-            dsimp [partition] at hx
-            unfold cosets at hx
+            dsimp [partition, coset_partition] at hx
             unfold all_cosets at hx
             simp [Finset.mem_image] at hx
             obtain ⟨ a, ha ⟩ := hx
@@ -171,7 +173,6 @@ theorem lagrange {α : Type*}(G : FinGroup α) :
         exact hc x hx
     rw [cosets_eq, Finset.sum_const] at h
     rw [← SubGroup.order] at h
-    rw [← index] at h
     simp at h
     rw [mul_comm] at h
     exact h
