@@ -681,14 +681,11 @@ noncomputable def orbit_partition (G : FinGroup α)(A : FinGroupAction G β) : P
     }
     partition
 
-theorem lemma_1 {n p k m : ℕ} {α : Type*}
-(G : FinGroup α)(hn : n = p^k*m)(hp : prime p)(hpm : ¬ Divides p m) :
-True := by
-    sorry
-
+/-
 theorem sylow_1(G : FinGroup α)(Q : SylowSize G) :
 ∃ (H : SubGroup G), H.S.card = Q.n := by
     sorry
+-/
 
 theorem sylow_2(G : FinGroup α)(H K : SubGroup G)(Q : SylowSize G) :
 H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S → G.conj.map g h ∈ K.S := by
@@ -825,7 +822,7 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
                       refine ⟨a, ?_⟩
                       rewrite [<- h]
                       exact hp
-                  contradiction                  
+                  contradiction
                 · intro h; exact h
             have p_div_omega : Q.p | Ω.card := by
                 rewrite [<- omega_card]
@@ -922,8 +919,9 @@ H.order = K.order → H.order = Q.n → ∃ (g : α), ∀ (h : α), h ∈ H.S �
     rewrite [hFinal]
     exact hg'k
 
+/-
 theorem sylow_3(G : FinGroup α)(Q : SylowSize G)(S : Finset (Finset α)) :
 (∀ (H : SubGroup G), H.S ∈ S ↔ H.order = Q.n) → (S.card | Q.m) ∧ ∃ (a : Nat), S.card = Q.p*a + 1 := by
     sorry
-
+-/
 end FinGroup
